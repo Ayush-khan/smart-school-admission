@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import ClassLayout from '../layouts/ClassLayout'
-import { getInstructions } from '../services/applicationService'
+import { getClasses, getInstructions } from '../services/applicationService'
 import { getErrorMessage } from '../services/apiHelpers'
+import { formatClassLabel } from '../utils/classLabel'
 
 // ---------------------------------------------------------------------------
 // The guide describes the response only as "JSON containing title, dates,
@@ -16,12 +17,15 @@ import { getErrorMessage } from '../services/apiHelpers'
 // ---------------------------------------------------------------------------
 function normalizeInstructions(raw, classId) {
   const d = raw?.data ?? raw ?? {}
+  const finalSections = d.final_sections ?? {}
+  const contactDetails = finalSections.contact_details ?? d.contact_details ?? d.contact?.details ?? ''
   const ageCriteria = Array.isArray(d.age_criteria)
     ? d.age_criteria.map((item) => item.description).filter(Boolean).join(' ')
     : d.ageCriteria ?? d.age_criteria ?? ''
   const installments = d.feeStructure?.installments ?? d.fee_structure?.installments ?? d.installments ?? []
   return {
     label: d.label ?? d.class_name ?? d.className ?? classId,
+    academicYear: d.academic_yr ?? d.academicYear ?? d.academic_year ?? d.academicYr ?? d.year ?? '',
     admissionTitle: d.admissionTitle ?? d.admission_title ?? d.title ?? '',
     subtitle: d.subtitle ?? '',
     procedureNote: d.procedureNote ?? d.procedure_note ?? d.procedure ?? d.instructions?.map((item) => item.instruction) ?? [],
@@ -58,8 +62,12 @@ function normalizeInstructions(raw, classId) {
       emails: d.contact?.emails ?? d.contact_emails ?? [],
       phones: d.contact?.phones ?? d.contact_phones ?? [],
       hours: d.contact?.hours ?? d.contact_hours ?? '',
-      principal: d.contact?.principal ?? d.principal ?? d.final_sections?.principal_name ?? '',
+      heading: finalSections.contact_heading ?? d.contact_heading ?? d.contact?.heading ?? 'Contact Details',
+      details: contactDetails,
+      principal: d.contact?.principal ?? d.principal ?? finalSections.principal_name ?? '',
+      principalDesignation: d.contact?.principalDesignation ?? d.principal_designation ?? finalSections.principal_designation ?? 'Principal',
     },
+    applicationButtonText: d.application_button_text ?? d.applicationButtonText ?? finalSections.application_button_text ?? 'Proceed to Application Form',
   }
 }
 
@@ -77,9 +85,44 @@ function ClassInstructions() {
       setLoading(true)
       setNotFound(false)
       try {
-        const academicYr = location.state?.academicYr ?? '2026-2027'
+        let academicYr = location.state?.academicYr
+        let matchingClass = null
+        if (!academicYr) {
+          const classesResult = await getClasses()
+          const classes = classesResult.data ?? classesResult
+          matchingClass = Array.isArray(classes)
+            ? classes.find((item) => String(item.id ?? item.class_id) === String(classId))
+            : null
+          academicYr =
+            matchingClass?.academic_yr ??
+            matchingClass?.academicYear ??
+            matchingClass?.academic_year ??
+            matchingClass?.academicYr ??
+            ''
+        }
         const raw = await getInstructions(classId, academicYr)
-        if (!cancelled) setClassData(normalizeInstructions(raw, classId))
+        const normalized = normalizeInstructions(raw, classId)
+
+        if (!matchingClass) {
+          const classesResult = await getClasses()
+          const classes = classesResult.data ?? classesResult
+          matchingClass = Array.isArray(classes)
+            ? classes.find((item) => String(item.id ?? item.class_id) === String(classId))
+            : null
+        }
+        if (matchingClass) {
+          normalized.label = formatClassLabel(matchingClass)
+          normalized.academicYear =
+            normalized.academicYear ||
+            matchingClass.academic_yr ||
+            matchingClass.academicYear ||
+            matchingClass.academic_year ||
+            matchingClass.academicYr ||
+            academicYr ||
+            ''
+        }
+
+        if (!cancelled) setClassData(normalized)
       } catch (err) {
         if (!cancelled) {
           if (err?.response?.status === 404) {
@@ -124,7 +167,7 @@ function ClassInstructions() {
 
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h2 className="font-bold text-slate-800 mb-3 underline text-center">
-            Details, Instructions and Procedure for {classData.label} Admissions 2026-2027
+            Details, Instructions and Procedure for {classData.label} Admissions{classData.academicYear ? ` ${classData.academicYear}` : ''}
           </h2>
           <ul className="list-disc list-outside pl-5 space-y-2 text-sm text-slate-700">
             {classData.procedureNote.map((point, i) => (
@@ -239,17 +282,31 @@ function ClassInstructions() {
 
         <div>
           <div className="bg-teal-600 text-white text-sm font-semibold px-4 py-2 rounded-t-lg">
-            Contact Details
+            {classData.contact.heading}
           </div>
           <div className="bg-white rounded-b-lg shadow-sm p-6 text-sm text-slate-700 space-y-1">
-            <p>In case of any query, please mail to:</p>
-            {classData.contact.emails.map((email) => (
-              <p key={email} className="text-blue-700">{email}</p>
-            ))}
-            <p className="pt-2">Contact on: {classData.contact.phones.join(' / ')}</p>
-            <p>{classData.contact.hours}</p>
+            {classData.contact.details ? (
+              <p className="whitespace-pre-line">{classData.contact.details}</p>
+            ) : (
+              <>
+                {classData.contact.emails.length > 0 && (
+                  <>
+                    <p>In case of any query, please mail to:</p>
+                    {classData.contact.emails.map((email) => (
+                      <p key={email} className="text-blue-700">{email}</p>
+                    ))}
+                  </>
+                )}
+                {classData.contact.phones.length > 0 && (
+                  <p className="pt-2">Contact on: {classData.contact.phones.join(' / ')}</p>
+                )}
+                {classData.contact.hours && <p>{classData.contact.hours}</p>}
+              </>
+            )}
             <p className="pt-3 font-semibold text-slate-800 text-center">{classData.contact.principal}</p>
-            <p className="text-xs text-center text-slate-500 mb-4">Principal</p>
+            {classData.contact.principalDesignation && (
+              <p className="text-xs text-center text-slate-500 mb-4">{classData.contact.principalDesignation}</p>
+            )}
             <div className="text-center">
               <button
                 onClick={() =>
@@ -259,7 +316,7 @@ function ClassInstructions() {
                 }
                 className="bg-navy text-white text-sm font-medium px-6 py-2.5 rounded-lg hover:bg-navy-light"
               >
-                → Proceed to Application Form
+                → {classData.applicationButtonText}
               </button>
             </div>
           </div>
