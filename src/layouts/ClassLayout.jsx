@@ -61,7 +61,7 @@ function ClassLayout({ children }) {
         </div>
       </header>
 
-  <div className="bg-gradient-to-r from-navy-light to-navy py-2 sticky top-[52px] sm:top-[52px] z-30 border-t border-white/10 print:hidden">
+      <div className="bg-gradient-to-r from-navy-light to-navy py-2 sticky top-[52px] sm:top-[52px] z-30 border-t border-white/10 print:hidden">
         <div className="max-w-5xl mx-auto px-3 sm:px-4 flex gap-2 overflow-x-auto">
           {tabs.map((tab) => {
             const isActive = location.pathname === tab.path
@@ -71,13 +71,12 @@ function ClassLayout({ children }) {
                 onClick={() => handleTabClick(tab)}
                 disabled={tab.locked}
                 title={tab.locked ? 'Complete Student, Address, Parent details and upload Documents first' : ''}
-                className={`text-xs sm:text-sm font-medium px-3 sm:px-5 py-1.5 rounded-full whitespace-nowrap flex-shrink-0 transition ${
-                  tab.locked
-                    ? 'bg-white/10 text-white/40 cursor-not-allowed'
-                    : isActive
+                className={`text-xs sm:text-sm font-medium px-3 sm:px-5 py-1.5 rounded-full whitespace-nowrap flex-shrink-0 transition ${tab.locked
+                  ? 'bg-white/10 text-white/40 cursor-not-allowed'
+                  : isActive
                     ? 'bg-white text-navy'
                     : 'bg-white/20 text-white hover:bg-white/30'
-                }`}
+                  }`}
               >
                 {tab.label} {tab.locked ? '🔒' : ''}
               </button>
