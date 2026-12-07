@@ -2,16 +2,27 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getApplicationData } from '../utils/applicationData'
 import { getFormId } from '../utils/formId'
-import { getAccountStorageKey } from '../utils/session'
+import { getAccountStorageKey, getSessionInfo } from '../utils/session'
 import ClassLayout from '../layouts/ClassLayout'
 import { getClasses } from '../services/applicationService'
-import { createPayment, getPaymentStatus } from '../services/paymentService'
+import { createPayment, getPaymentGatewayName, getPaymentStatus, processEasebuzzPayment } from '../services/paymentService'
 import toast from 'react-hot-toast'
 
 const PAYMENT_ORDER_KEY = 'paymentOrderId'
 
 function getPaymentPayload(response) {
   return response?.data ?? response ?? {}
+}
+
+function getGatewayName(response) {
+  const data = response?.data ?? response
+  const gateway = Array.isArray(data) ? data[0] : data
+  const name = typeof gateway === 'string'
+    ? gateway
+    : gateway?.payment_gateway_name ?? gateway?.gateway_name ?? gateway?.gatewayName ?? gateway?.gateway ?? gateway?.name
+
+  if (!name) throw new Error('Payment gateway name is missing from the response.')
+  return String(name).trim().toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
 function getPaymentState(payment) {
@@ -53,17 +64,31 @@ function ClassPayment() {
 
   useEffect(() => {
     getClasses()
-      .then((result) => {
+      .then(async (result) => {
         const selected = (result.data ?? result).find((item) => String(item.class_id ?? item.id) === String(classId))
         if (selected) {
+          if (selected.account_id === undefined || selected.account_id === null || selected.account_id === '') {
+            throw new Error('The selected class has no account ID.')
+          }
+          const gatewayResult = await getPaymentGatewayName(selected.account_id)
+          if (gatewayResult?.success === false) {
+            throw new Error(gatewayResult.message || 'Unable to load payment gateway details.')
+          }
+          const gatewayName = getGatewayName(gatewayResult)
+          if (!selected.bank_account_name) {
+            throw new Error('The selected class has no bank account name.')
+          }
           setClassData({
             id: String(selected.class_id ?? selected.id),
             label: selected.label ?? selected.class_name ?? selected.name ?? classId,
+            accountId: selected.account_id,
+            accountName: selected.bank_account_name,
+            gatewayName,
             feeStructure: { totalFee: Number(selected.application_form_fee ?? 0) },
           })
         }
       })
-      .catch(() => setErrorMessage('Unable to load class details from the server.'))
+      .catch((error) => setErrorMessage(error.message || 'Unable to load class details from the server.'))
       .finally(() => setLoadingClass(false))
   }, [classId])
 
@@ -91,7 +116,7 @@ function ClassPayment() {
   }, [classId, searchParams])
 
   if (loadingClass) return <ClassLayout><p className="text-center text-slate-500 py-10">Loading payment details...</p></ClassLayout>
-  if (!classData) return <ClassLayout><p className="text-center text-slate-600 py-10">Class not found.</p></ClassLayout>
+  if (!classData) return <ClassLayout><p className="text-center text-slate-600 py-10">{errorMessage || 'Class not found.'}</p></ClassLayout>
 
   const student = appData.student || {}
   const studentName = [student.firstName, student.lastName].filter(Boolean).join(' ') || '—'
@@ -108,18 +133,63 @@ function ClassPayment() {
       if (!formId) {
         throw new Error('Please save the student details before starting payment.')
       }
-      const result = await createPayment(formId)
-      const nextPayment = getPaymentPayload(result)
-      const nextOrderId = nextPayment.order_id ?? nextPayment.orderId
+
+      let result
+      let nextPayment
+      let nextOrderId
+      let redirectUrl
+
+      if (classData.gatewayName.includes('easebuzz')) {
+        const parents = appData.parents || {}
+        const session = getSessionInfo()
+        const primaryParent = parents.smsContact === 'mother' ? 'mother' : 'father'
+        const secondaryParent = primaryParent === 'mother' ? 'father' : 'mother'
+        const orderId = `EB${Date.now()}${Math.floor(Math.random() * 1001)}`
+        const paymentDetails = {
+          OrderId: orderId,
+          form_id: formId,
+          account_name: classData.accountName,
+          amount,
+          firstname: student.firstName || '',
+          parent_name:
+            parents[`${primaryParent}Name`] ||
+            parents[`${secondaryParent}Name`] ||
+            session.fullName ||
+            '',
+          email:
+            parents[`${primaryParent}Email`] ||
+            parents[`${secondaryParent}Email`] ||
+            (session.mode === 'email' ? session.contact : ''),
+          phone:
+            parents[`${primaryParent}Mobile`] ||
+            parents[`${secondaryParent}Mobile`] ||
+            (session.mode === 'mobile' ? session.contact : ''),
+          lastname: student.lastName || '',
+          productinfo: 'Admission Fee',
+          nar_id: session.narId,
+        }
+        result = await processEasebuzzPayment(paymentDetails)
+        nextPayment = getPaymentPayload(result)
+        nextOrderId = orderId
+        redirectUrl = nextPayment.redirect_url
+      } else if (classData.gatewayName.includes('worldline')) {
+        result = await createPayment(formId)
+        nextPayment = getPaymentPayload(result)
+        nextOrderId = nextPayment.order_id ?? nextPayment.orderId
+        redirectUrl = nextPayment.bank_acs_url
+      } else {
+        throw new Error(`Unsupported payment gateway: ${classData.gatewayName}`)
+      }
+
       if (result?.success === false || nextPayment.success === false) {
         throw new Error(result.message || nextPayment.message || 'Payment cannot be started for this form.')
       }
-      if (!nextOrderId || !nextPayment.bank_acs_url) {
+      if (!nextOrderId || !redirectUrl) {
         throw new Error('Payment gateway details are missing from the response.')
       }
       setPayment(nextPayment)
       localStorage.setItem(getAccountStorageKey(PAYMENT_ORDER_KEY, classId), nextOrderId)
-      window.location.assign(nextPayment.bank_acs_url)
+      window.location.assign(redirectUrl)
     } catch (error) {
       setStatus('failed')
       const message = error.response?.data?.message || error.message || 'Unable to start payment. Please try again.'

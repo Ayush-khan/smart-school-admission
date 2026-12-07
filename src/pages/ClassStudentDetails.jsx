@@ -56,6 +56,7 @@ function ClassStudentDetails() {
           setClassData({
             label: formatClassLabel({ ...selected, type: classType }),
             type: classType,
+            accountId: selected.account_id,
             dobBounds: getDobBounds(selected),
           })
         }
@@ -84,6 +85,7 @@ function ClassStudentDetails() {
         stud_aadhar: data.studAadhar || '',
         current_school_class: data.currentSchoolClass || '',
         class_id: classId,
+        account_id: classData.accountId,
         type: classData.type,
         nar_id: getSessionInfo().narId,
       }
