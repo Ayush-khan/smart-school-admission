@@ -4,12 +4,14 @@
 // (see apiClient.js); the backend maps it to the school's database.
 export const SCHOOL_CODES = ['SACS', 'STCS', 'JPS', 'HSCS']
 
-// First part of the URL that matches a school code (case-insensitive), returned in
-// the exact spelling above, so /hscs and /HSCS both give 'HSCS'.
-// Returns '' when the URL has no school code (normal link, nothing changes).
+const APP_ROUTE_SEGMENTS = ['login', 'verify-otp', 'dashboard', 'class']
+
+// School-code prefixes are accepted dynamically; known codes retain their
+// canonical spelling, while new codes are normalized to uppercase.
 export const getSchoolCode = () => {
   const first = window.location.pathname.split('/')[1] || ''
-  return SCHOOL_CODES.find((c) => c.toLowerCase() === first.toLowerCase()) || ''
+  if (!first || APP_ROUTE_SEGMENTS.includes(first.toLowerCase())) return ''
+  return SCHOOL_CODES.find((c) => c.toLowerCase() === first.toLowerCase()) || first.toUpperCase()
 }
 
 // Path prefix for the router, e.g. '/SACS' or '' (no school code).

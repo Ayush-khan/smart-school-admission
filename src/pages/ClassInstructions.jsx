@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
-import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import toast from 'react-hot-toast'
-import ClassLayout from '../layouts/ClassLayout'
-import { getClasses, getInstructions } from '../services/applicationService'
-import { getErrorMessage } from '../services/apiHelpers'
-import { formatClassLabel } from '../utils/classLabel'
+import { useEffect, useState } from "react";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
+import toast from "react-hot-toast";
+import ClassLayout from "../layouts/ClassLayout";
+import { getClasses, getInstructions } from "../services/applicationService";
+import { getErrorMessage } from "../services/apiHelpers";
+import { formatClassLabel } from "../utils/classLabel";
 
 // ---------------------------------------------------------------------------
 // The guide describes the response only as "JSON containing title, dates,
@@ -16,41 +16,90 @@ import { formatClassLabel } from '../utils/classLabel'
 // it exactly (and delete the fallbacks you no longer need).
 // ---------------------------------------------------------------------------
 function normalizeInstructions(raw, classId) {
-  const d = raw?.data ?? raw ?? {}
-  const finalSections = d.final_sections ?? {}
-  const contactDetails = finalSections.contact_details ?? d.contact_details ?? d.contact?.details ?? ''
+  const d = raw?.data ?? raw ?? {};
+  const finalSections = d.final_sections ?? {};
+  const contactDetails =
+    finalSections.contact_details ??
+    d.contact_details ??
+    d.contact?.details ??
+    "";
   const ageCriteria = Array.isArray(d.age_criteria)
-    ? d.age_criteria.map((item) => item.description).filter(Boolean).join(' ')
-    : d.ageCriteria ?? d.age_criteria ?? ''
-  const installments = d.feeStructure?.installments ?? d.fee_structure?.installments ?? d.installments ?? []
+    ? d.age_criteria
+        .map((item) => item.description)
+        .filter(Boolean)
+        .join(" ")
+    : (d.ageCriteria ?? d.age_criteria ?? "");
+  const installments =
+    d.feeStructure?.installments ??
+    d.fee_structure?.installments ??
+    d.installments ??
+    [];
   return {
     label: d.label ?? d.class_name ?? d.className ?? classId,
-    academicYear: d.academic_yr ?? d.academicYear ?? d.academic_year ?? d.academicYr ?? d.year ?? '',
-    admissionTitle: d.admissionTitle ?? d.admission_title ?? d.title ?? '',
-    subtitle: d.subtitle ?? '',
-    procedureNote: d.procedureNote ?? d.procedure_note ?? d.procedure ?? d.instructions?.map((item) => item.instruction) ?? [],
+    academicYear:
+      d.academic_yr ??
+      d.academicYear ??
+      d.academic_year ??
+      d.academicYr ??
+      d.year ??
+      "",
+    admissionTitle: d.admissionTitle ?? d.admission_title ?? d.title ?? "",
+    subtitle: d.subtitle ?? "",
+    procedureNote:
+      d.procedureNote ??
+      d.procedure_note ??
+      d.procedure ??
+      d.instructions?.map((item) => item.instruction) ??
+      [],
     importantDates:
       d.importantDates ??
       d.dates ??
       (Array.isArray(d.important_dates)
-        ? d.important_dates.map((item) => ({ date: item.event_date, time: item.event_time, description: item.description }))
+        ? d.important_dates.map((item) => ({
+            date: item.event_date,
+            time: item.event_time,
+            description: item.description,
+          }))
         : []),
     requiredDocuments:
       d.requiredDocuments ??
       d.documents ??
       (Array.isArray(d.required_documents)
-        ? d.required_documents.map((item) => ({ title: item.document_title, description: item.description }))
+        ? d.required_documents.map((item) => ({
+            title: item.document_title,
+            description: item.description,
+          }))
         : []),
     ageCriteria,
     feeStructure: {
-      totalFee: Number(d.feeStructure?.totalFee ?? d.fee_structure?.total_annual_fee ?? d.total_fee ?? 0),
+      totalFee: Number(
+        d.feeStructure?.totalFee ??
+          d.fee_structure?.total_annual_fee ??
+          d.total_fee ??
+          0,
+      ),
       installments: installments.flatMap((item) => {
-        if (item.label || item.amount) return [{ label: item.label, amount: Number(item.amount), note: item.note }]
+        if (item.label || item.amount)
+          return [
+            { label: item.label, amount: Number(item.amount), note: item.note },
+          ];
         return [
-          { label: 'First Installment', amount: Number(item.first_installment), note: item.payment_instructions },
-          { label: 'Second Installment', amount: Number(item.second_installment), note: item.payment_instructions },
-          { label: 'Third Installment', amount: Number(item.third_installment), note: item.payment_instructions },
-        ].filter((installment) => installment.amount > 0)
+          {
+            label: "First Installment",
+            amount: Number(item.first_installment),
+            note: item.payment_instructions,
+          },
+          {
+            label: "Second Installment",
+            amount: Number(item.second_installment),
+            note: item.payment_instructions,
+          },
+          {
+            label: "Third Installment",
+            amount: Number(item.third_installment),
+            note: item.payment_instructions,
+          },
+        ].filter((installment) => installment.amount > 0);
       }),
     },
     importantNotes:
@@ -61,57 +110,77 @@ function normalizeInstructions(raw, classId) {
     contact: {
       emails: d.contact?.emails ?? d.contact_emails ?? [],
       phones: d.contact?.phones ?? d.contact_phones ?? [],
-      hours: d.contact?.hours ?? d.contact_hours ?? '',
-      heading: finalSections.contact_heading ?? d.contact_heading ?? d.contact?.heading ?? 'Contact Details',
+      hours: d.contact?.hours ?? d.contact_hours ?? "",
+      heading:
+        finalSections.contact_heading ??
+        d.contact_heading ??
+        d.contact?.heading ??
+        "Contact Details",
       details: contactDetails,
-      principal: d.contact?.principal ?? d.principal ?? finalSections.principal_name ?? '',
-      principalDesignation: d.contact?.principalDesignation ?? d.principal_designation ?? finalSections.principal_designation ?? 'Principal',
+      principal:
+        d.contact?.principal ??
+        d.principal ??
+        finalSections.principal_name ??
+        "",
+      principalDesignation:
+        d.contact?.principalDesignation ??
+        d.principal_designation ??
+        finalSections.principal_designation ??
+        "Principal",
     },
-    applicationButtonText: d.application_button_text ?? d.applicationButtonText ?? finalSections.application_button_text ?? 'Proceed to Application Form',
-  }
+    applicationButtonText:
+      d.application_button_text ??
+      d.applicationButtonText ??
+      finalSections.application_button_text ??
+      "Proceed to Application Form",
+  };
 }
 
 function ClassInstructions() {
-  const { classId } = useParams()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const [classData, setClassData] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [notFound, setNotFound] = useState(false)
+  const { classId } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [classData, setClassData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
-    let cancelled = false
+    let cancelled = false;
     async function load() {
-      setLoading(true)
-      setNotFound(false)
+      setLoading(true);
+      setNotFound(false);
       try {
-        let academicYr = location.state?.academicYr
-        let matchingClass = null
+        let academicYr = location.state?.academicYr;
+        let matchingClass = null;
         if (!academicYr) {
-          const classesResult = await getClasses()
-          const classes = classesResult.data ?? classesResult
+          const classesResult = await getClasses();
+          const classes = classesResult.data ?? classesResult;
           matchingClass = Array.isArray(classes)
-            ? classes.find((item) => String(item.id ?? item.class_id) === String(classId))
-            : null
+            ? classes.find(
+                (item) => String(item.id ?? item.class_id) === String(classId),
+              )
+            : null;
           academicYr =
             matchingClass?.academic_yr ??
             matchingClass?.academicYear ??
             matchingClass?.academic_year ??
             matchingClass?.academicYr ??
-            ''
+            "";
         }
-        const raw = await getInstructions(classId, academicYr)
-        const normalized = normalizeInstructions(raw, classId)
+        const raw = await getInstructions(classId, academicYr);
+        const normalized = normalizeInstructions(raw, classId);
 
         if (!matchingClass) {
-          const classesResult = await getClasses()
-          const classes = classesResult.data ?? classesResult
+          const classesResult = await getClasses();
+          const classes = classesResult.data ?? classesResult;
           matchingClass = Array.isArray(classes)
-            ? classes.find((item) => String(item.id ?? item.class_id) === String(classId))
-            : null
+            ? classes.find(
+                (item) => String(item.id ?? item.class_id) === String(classId),
+              )
+            : null;
         }
         if (matchingClass) {
-          normalized.label = formatClassLabel(matchingClass)
+          normalized.label = formatClassLabel(matchingClass);
           normalized.academicYear =
             normalized.academicYear ||
             matchingClass.academic_yr ||
@@ -119,42 +188,48 @@ function ClassInstructions() {
             matchingClass.academic_year ||
             matchingClass.academicYr ||
             academicYr ||
-            ''
+            "";
         }
 
-        if (!cancelled) setClassData(normalized)
+        if (!cancelled) setClassData(normalized);
       } catch (err) {
         if (!cancelled) {
           if (err?.response?.status === 404) {
-            setNotFound(true)
+            setNotFound(true);
           } else {
-            toast.error(getErrorMessage(err, 'Could not load admission instructions.'))
+            toast.error(
+              getErrorMessage(err, "Could not load admission instructions."),
+            );
           }
         }
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) setLoading(false);
       }
     }
-    load()
+    load();
     return () => {
-      cancelled = true
-    }
-  }, [classId, location.state?.academicYr])
+      cancelled = true;
+    };
+  }, [classId, location.state?.academicYr]);
 
   if (loading) {
     return (
       <ClassLayout>
-        <p className="text-center text-slate-500 py-10">Loading instructions...</p>
+        <p className="text-center text-slate-500 py-10">
+          Loading instructions...
+        </p>
       </ClassLayout>
-    )
+    );
   }
 
   if (notFound || !classData) {
     return (
       <ClassLayout>
-        <p className="text-center text-slate-600 py-10">Instructions are not available for the selected class.</p>
+        <p className="text-center text-slate-600 py-10">
+          Instructions are not available for the selected class.
+        </p>
       </ClassLayout>
-    )
+    );
   }
 
   return (
@@ -162,12 +237,15 @@ function ClassInstructions() {
       <div className="space-y-6">
         <div className="bg-teal-600 text-white text-sm px-4 py-3 rounded-lg space-y-1">
           <p className="font-semibold">{classData.admissionTitle}</p>
-          {classData.subtitle && <p className="text-teal-50 text-xs">{classData.subtitle}</p>}
+          {classData.subtitle && (
+            <p className="text-teal-50 text-xs">{classData.subtitle}</p>
+          )}
         </div>
 
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h2 className="font-bold text-slate-800 mb-3 underline text-center">
-            Details, Instructions and Procedure for {classData.label} Admissions{classData.academicYear ? ` ${classData.academicYear}` : ''}
+            Details, Instructions and Procedure for {classData.label} Admissions
+            {classData.academicYear ? ` ${classData.academicYear}` : ""}
           </h2>
           <ul className="list-disc list-outside pl-5 space-y-2 text-sm text-slate-700">
             {classData.procedureNote.map((point, i) => (
@@ -191,10 +269,17 @@ function ClassInstructions() {
               </thead>
               <tbody>
                 {classData.importantDates.map((item, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-0">
-                    <td className="py-2 px-4 text-slate-700 font-medium">{item.date}</td>
+                  <tr
+                    key={i}
+                    className="border-b border-slate-100 last:border-0"
+                  >
+                    <td className="py-2 px-4 text-slate-700 font-medium">
+                      {item.date}
+                    </td>
                     <td className="py-2 px-4 text-slate-600">{item.time}</td>
-                    <td className="py-2 px-4 text-slate-700">{item.description}</td>
+                    <td className="py-2 px-4 text-slate-700">
+                      {item.description}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -212,7 +297,9 @@ function ClassInstructions() {
                 <p className="text-sm font-semibold text-slate-800 underline">
                   {i + 1}. {doc.title}
                 </p>
-                <p className="text-xs text-slate-600 mt-0.5">{doc.description}</p>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  {doc.description}
+                </p>
               </div>
             ))}
           </div>
@@ -224,24 +311,37 @@ function ClassInstructions() {
         </div>
 
         <div className="bg-white rounded-xl shadow-sm p-6">
-          <h3 className="font-bold text-slate-800 mb-3 underline">Fee Structure</h3>
+          <h3 className="font-bold text-slate-800 mb-3 underline">
+            Fee Structure
+          </h3>
           <p className="text-sm text-slate-700 mb-1">
-            Total fee for the entire year — <span className="font-semibold">Rs. {classData.feeStructure.totalFee.toLocaleString()}/-</span>
+            Total fee for the entire year —{" "}
+            <span className="font-semibold">
+              Rs. {classData.feeStructure.totalFee.toLocaleString()}/-
+            </span>
           </p>
           <p className="text-sm text-slate-700 mb-4">
-            This total fee can be paid in three installments, or in full as a{' '}
-            <span className="font-semibold">one-time payment of Rs. {classData.feeStructure.totalFee.toLocaleString()}/-</span> during the admission itself.
+            This total fee can be paid in three installments, or in full as a{" "}
+            <span className="font-semibold">
+              one-time payment of Rs.{" "}
+              {classData.feeStructure.totalFee.toLocaleString()}/-
+            </span>{" "}
+            during the admission itself.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {classData.feeStructure.installments.map((inst, i) => {
-              const colors = ['bg-orange-100', 'bg-green-100', 'bg-purple-100']
+              const colors = ["bg-orange-100", "bg-green-100", "bg-purple-100"];
               return (
                 <div key={i} className={`${colors[i % 3]} rounded-lg p-4`}>
-                  <p className="text-xs font-bold text-slate-700 underline">{inst.label}</p>
-                  <p className="text-lg font-bold text-slate-800 mt-1">Rs. {inst.amount.toLocaleString()}/-</p>
+                  <p className="text-xs font-bold text-slate-700 underline">
+                    {inst.label}
+                  </p>
+                  <p className="text-lg font-bold text-slate-800 mt-1">
+                    Rs. {inst.amount.toLocaleString()}/-
+                  </p>
                   <p className="text-xs text-slate-600 mt-1">{inst.note}</p>
                 </div>
-              )
+              );
             })}
           </div>
         </div>
@@ -252,15 +352,31 @@ function ClassInstructions() {
           </div>
           <div className="bg-gradient-to-b from-indigo-50 to-white rounded-b-lg shadow-sm p-6">
             <div className="flex items-center gap-3 mb-5 pb-4 border-b border-slate-200">
-              <span className="bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-md">NOTE</span>
+              <span className="bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-md">
+                NOTE
+              </span>
               <div>
-                <p className="text-sm font-bold text-slate-800">Important Admission Notes</p>
-                <p className="text-xs text-slate-500">Read carefully — limited seats & final decisions by the school management.</p>
+                <p className="text-sm font-bold text-slate-800">
+                  Important Admission Notes
+                </p>
+                <p className="text-xs text-slate-500">
+                  Read carefully — limited seats & final decisions by the school
+                  management.
+                </p>
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {classData.importantNotes.map((note, i) => {
-                const colors = ['#F87171', '#FBBF24', '#34D399', '#60A5FA', '#C084FC', '#22D3EE', '#F472B6', '#A3E635']
+                const colors = [
+                  "#F87171",
+                  "#FBBF24",
+                  "#34D399",
+                  "#60A5FA",
+                  "#C084FC",
+                  "#22D3EE",
+                  "#F472B6",
+                  "#A3E635",
+                ];
                 return (
                   <div key={i} className="flex gap-3">
                     <div
@@ -270,11 +386,15 @@ function ClassInstructions() {
                       {i + 1}
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-slate-800">{note.title}</p>
-                      <p className="text-xs text-slate-600 mt-0.5">{note.text}</p>
+                      <p className="text-sm font-semibold text-slate-800">
+                        {note.title}
+                      </p>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        {note.text}
+                      </p>
                     </div>
                   </div>
-                )
+                );
               })}
             </div>
           </div>
@@ -293,19 +413,27 @@ function ClassInstructions() {
                   <>
                     <p>In case of any query, please mail to:</p>
                     {classData.contact.emails.map((email) => (
-                      <p key={email} className="text-blue-700">{email}</p>
+                      <p key={email} className="text-blue-700">
+                        {email}
+                      </p>
                     ))}
                   </>
                 )}
                 {classData.contact.phones.length > 0 && (
-                  <p className="pt-2">Contact on: {classData.contact.phones.join(' / ')}</p>
+                  <p className="pt-2">
+                    Contact on: {classData.contact.phones.join(" / ")}
+                  </p>
                 )}
                 {classData.contact.hours && <p>{classData.contact.hours}</p>}
               </>
             )}
-            <p className="pt-3 font-semibold text-slate-800 text-center">{classData.contact.principal}</p>
+            <p className="pt-3 font-semibold text-slate-800 text-center">
+              {classData.contact.principal}
+            </p>
             {classData.contact.principalDesignation && (
-              <p className="text-xs text-center text-slate-500 mb-4">{classData.contact.principalDesignation}</p>
+              <p className="text-xs text-center text-slate-500 mb-4">
+                {classData.contact.principalDesignation}
+              </p>
             )}
             <div className="text-center">
               <button
@@ -323,7 +451,7 @@ function ClassInstructions() {
         </div>
       </div>
     </ClassLayout>
-  )
+  );
 }
 
-export default ClassInstructions
+export default ClassInstructions;
