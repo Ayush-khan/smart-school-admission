@@ -642,6 +642,20 @@ const getSelectedShift = (cls) => {
   return raw === null || raw === undefined ? "" : String(raw).trim();
 };
 
+const formatShiftSuffix = (typeValue) => {
+  const normalized = String(typeValue ?? "").trim();
+  if (!normalized) return "";
+  if (normalized.toLowerCase() === "any") return "Any";
+  return normalized
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+};
+
+const stripTrailingShift = (label) =>
+  String(label ?? "")
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .trim();
+
 function Dashboard() {
   const navigate = useNavigate();
   const [showEnquiry, setShowEnquiry] = useState(false);
@@ -887,10 +901,33 @@ function Dashboard() {
     );
   };
 
+  // Application table "Class" column: uses form.type (e.g. "ANY" -> "(Any)", "SHIFT 1" -> "(Shift 1)")
   const getClassLabel = (classId, form) => {
     const match = findClassById(classId);
-    if (match) return formatClassLabel(match);
-    return form?.class_name ?? form?.class ?? classId;
+    const rawType = form?.type ?? form?.shift ?? "";
+    const hasExplicitType = String(rawType ?? "").trim() !== "";
+    const formattedSuffix = formatShiftSuffix(rawType);
+
+    if (match) {
+      const baseLabel = formatClassLabel({
+        ...match,
+        ...(hasExplicitType ? { type: rawType, shift: rawType } : {}),
+      });
+
+      if (hasExplicitType) {
+        const cleanBase = stripTrailingShift(baseLabel);
+        return formattedSuffix
+          ? `${cleanBase} (${formattedSuffix})`
+          : cleanBase;
+      }
+      return baseLabel;
+    }
+
+    const fallbackName = form?.class_name ?? form?.class ?? classId;
+    if (hasExplicitType && formattedSuffix) {
+      return `${stripTrailingShift(fallbackName)} (${formattedSuffix})`;
+    }
+    return fallbackName;
   };
 
   const getEnquiryClassLabel = (enquiry) => {
