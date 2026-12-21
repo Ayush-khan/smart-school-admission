@@ -1,5 +1,3 @@
-<<<<<<< HEAD
-=======
 // // import { useEffect, useState } from "react";
 // // import { useForm } from "react-hook-form";
 // // import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -752,7 +750,6 @@
 
 // export default ClassStudentDetails;
 // above code is conflict when nickson pull taken for any class
->>>>>>> develop
 // import { useEffect, useState } from "react";
 // import { useForm } from "react-hook-form";
 // import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -1111,11 +1108,7 @@
 
 // export default ClassStudentDetails;
 // my code class bug fix any
-<<<<<<< HEAD
-import { useEffect, useState } from "react";
-=======
 import { useEffect, useMemo, useState } from "react";
->>>>>>> develop
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -1139,10 +1132,6 @@ import {
 } from "../utils/validators";
 import { formatClassLabel, getClassShift } from "../utils/classLabel";
 
-<<<<<<< HEAD
-const normalizeShift = (val) =>
-  val === null || val === undefined ? "" : String(val).trim();
-=======
 const DUPLICATE_CHILD_MESSAGE =
   "An admission form has already been submitted for this child.";
 const normalizeShift = (val) =>
@@ -1164,17 +1153,11 @@ const getStoredExistingForms = (narId) => {
     return [];
   }
 };
->>>>>>> develop
 
 function ClassStudentDetails() {
   const navigate = useNavigate();
   const location = useLocation();
   const { classId } = useParams();
-<<<<<<< HEAD
-  const [classData, setClassData] = useState(null);
-  const [loadingClass, setLoadingClass] = useState(true);
-  const savedData = getApplicationData(classId);
-=======
   const { narId } = getSessionInfo();
 
   const [classData, setClassData] = useState(null);
@@ -1182,7 +1165,6 @@ function ClassStudentDetails() {
 
   const savedData = getApplicationData(classId);
   const existingFormId = getFormId(classId);
->>>>>>> develop
 
   const {
     register,
@@ -1202,8 +1184,6 @@ function ClassStudentDetails() {
   });
 
   const [saving, setSaving] = useState(false);
-<<<<<<< HEAD
-=======
 
   const watchedFirstName = watch("firstName");
 
@@ -1239,7 +1219,6 @@ function ClassStudentDetails() {
       return shiftMatches && sameFirstName;
     });
   }, [watchedFirstName, classData, existingForms, existingFormId, classId]);
->>>>>>> develop
 
   useEffect(() => {
     setLoadingClass(true);
@@ -1252,57 +1231,31 @@ function ClassStudentDetails() {
             : Array.isArray(result?.data?.data)
               ? result.data.data
               : [];
-<<<<<<< HEAD
-
-=======
->>>>>>> develop
         const stateClassType = normalizeShift(location.state?.classType);
         const storedClassType = normalizeShift(
           sessionStorage.getItem(`admission_class_type_${classId}`),
         );
         const requestedClassType = stateClassType || storedClassType;
-<<<<<<< HEAD
-
-=======
->>>>>>> develop
         if (requestedClassType) {
           sessionStorage.setItem(
             `admission_class_type_${classId}`,
             requestedClassType,
           );
         }
-<<<<<<< HEAD
-
         const matchingClasses = rawList.filter(
           (item) => String(item.class_id ?? item.id) === String(classId),
         );
-
-=======
-        const matchingClasses = rawList.filter(
-          (item) => String(item.class_id ?? item.id) === String(classId),
-        );
->>>>>>> develop
         const matchedByShift = requestedClassType
           ? matchingClasses.find(
               (item) =>
                 normalizeShift(getClassShift(item)) === requestedClassType,
             )
           : undefined;
-<<<<<<< HEAD
-
         const selected = matchedByShift ?? matchingClasses[0];
-
-=======
-        const selected = matchedByShift ?? matchingClasses[0];
->>>>>>> develop
         if (selected) {
           const resolvedType = matchedByShift
             ? requestedClassType
             : normalizeShift(getClassShift(selected)) || requestedClassType;
-<<<<<<< HEAD
-
-=======
->>>>>>> develop
           setClassData({
             label: formatClassLabel({ ...selected, type: resolvedType }),
             type: resolvedType,
@@ -1316,14 +1269,11 @@ function ClassStudentDetails() {
   }, [classId, location.state?.classType]);
 
   const onSubmit = async (data) => {
-<<<<<<< HEAD
-=======
     if (isDuplicateChild) {
       toast.error(DUPLICATE_CHILD_MESSAGE, { id: "duplicate-child-form" });
       return;
     }
 
->>>>>>> develop
     setSaving(true);
     try {
       const payload = {
@@ -1344,17 +1294,9 @@ function ClassStudentDetails() {
         current_school_class: data.currentSchoolClass || "",
         class_id: classId,
         type: classData.type,
-<<<<<<< HEAD
-        nar_id: getSessionInfo().narId,
-      };
-      const existingFormId = getFormId(classId);
-      if (existingFormId) payload.form_id = existingFormId;
-
-=======
         nar_id: narId,
       };
       if (existingFormId) payload.form_id = existingFormId;
->>>>>>> develop
       const result = await saveStudentDetails(payload);
       const serverFormId = getFormIdFromResponse(result);
       if (!serverFormId) {
@@ -1362,10 +1304,6 @@ function ClassStudentDetails() {
           "Student details were saved, but the server did not return a form_id.",
         );
       }
-<<<<<<< HEAD
-
-=======
->>>>>>> develop
       saveFormId(classId, serverFormId);
       saveApplicationSection(classId, "student", data);
       toast.success("Student details saved");
@@ -1615,9 +1553,6 @@ function ClassStudentDetails() {
   );
 }
 
-<<<<<<< HEAD
-export default ClassStudentDetails;
-=======
 export default ClassStudentDetails;
 // import { useEffect, useState } from "react";
 // import { useForm } from "react-hook-form";
@@ -2005,4 +1940,3 @@ export default ClassStudentDetails;
 // }
 
 // export default ClassStudentDetails;
->>>>>>> develop
