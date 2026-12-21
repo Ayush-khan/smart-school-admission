@@ -17,6 +17,7 @@ import {
 } from "../utils/session";
 import loginVideo from "../assets/Login_video_Students.mp4";
 import loginImgForSacs from "../assets/Admission_Login_Page_img.jpeg";
+import { getSchoolCode } from "../utils/schoolCode"; // path apne project ke hisaab se adjust karo
 
 // Does POST /api/admission/registration send the first OTP by itself?
 //   true  -> the backend sends it, the frontend only starts the countdown.
@@ -43,17 +44,17 @@ function Login() {
   const [nameLocked, setNameLocked] = useState(false);
   const [existingNarId, setExistingNarId] = useState(null);
   const [resendTimer, setResendTimer] = useState(0);
+  const [imgFailed, setImgFailed] = useState(false);
   // const navigate = useNavigate();
   const [today, setToday] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
   const schoolShortName = location.pathname.split("/").filter(Boolean)[0] || "";
+  const schoolCode = getSchoolCode(); // "/SACS/login" -> "SACS", "/STCS/login" -> "STCS"
+  const isSacs = schoolCode.toUpperCase() === "SACS";
   // const isSacs = schoolShortName.toUpperCase() === "SACS";
 
-  const pathSegments = location.pathname.split("/").filter(Boolean);
-  const isSacs =
-    pathSegments.some((seg) => seg.toUpperCase() === "SACS") ||
-    /\/sacs(\/|$)/i.test(window.location.pathname);
+  // const pathSegments = location.pathname.split("/").filter(Boolean);
 
   useEffect(() => {
     setToday(
@@ -78,6 +79,9 @@ function Login() {
     return () => clearTimeout(id);
   }, [resendTimer]);
 
+  useEffect(() => {
+    setImgFailed(false);
+  }, [location.pathname]);
   // Clears the auto-filled name when the contact or mode changes
   const resetExistingUser = () => {
     if (nameLocked) setFullName("");
@@ -349,11 +353,14 @@ function Login() {
           aria-hidden="true"
           className="absolute inset-0 w-full h-full object-cover pointer-events-none"
         /> */}
-        {isSacs ? (
+        {isSacs && !imgFailed ? (
           <img
             src={loginImgForSacs}
-            alt="School campus"
+            alt=""
             aria-hidden="true"
+            decoding="async"
+            fetchPriority="high"
+            onError={() => setImgFailed(true)}
             className="absolute inset-0 w-full h-full object-cover blur-[2px] scale-105 pointer-events-none"
           />
         ) : (
@@ -363,7 +370,7 @@ function Login() {
             muted
             loop
             playsInline
-            preload="auto"
+            preload="metadata"
             aria-hidden="true"
             className="absolute inset-0 w-full h-full object-cover pointer-events-none"
           />
