@@ -354,7 +354,7 @@ function Login() {
             src={loginImgForSacs}
             alt="School campus"
             aria-hidden="true"
-            className="absolute inset-0 w-full h-full object-cover blur-[1px] scale-105 pointer-events-none"
+            className="absolute inset-0 w-full h-full object-cover blur-[2px] scale-105 pointer-events-none"
           />
         ) : (
           <video
