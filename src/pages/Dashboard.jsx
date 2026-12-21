@@ -641,8 +641,6 @@ const getSelectedShift = (cls) => {
     "";
   return raw === null || raw === undefined ? "" : String(raw).trim();
 };
-<<<<<<< HEAD
-=======
 
 const formatShiftSuffix = (typeValue) => {
   const normalized = String(typeValue ?? "").trim();
@@ -665,7 +663,6 @@ const buildCompactForms = (list) =>
     class_id: item.class_id,
     type: item.type ?? item.shift ?? "",
   }));
->>>>>>> develop
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -767,26 +764,6 @@ function Dashboard() {
         if (!narId) return;
         const result = await listOnlineForms({ nar_id: narId });
         const list = result.data ?? result;
-<<<<<<< HEAD
-
-        if (mountedRef.current) setForms(Array.isArray(list) ? list : []);
-      } catch (err) {
-        if (mountedRef.current && !silent)
-          toast.error(
-            getErrorMessage(err, "Could not load your applications."),
-          );
-      } finally {
-        if (mountedRef.current) setLoadingForms(false);
-      }
-    },
-    [narId],
-  );
-
-  const loadEnquiries = useCallback(
-    async (silent = false) => {
-      if (!narId) return;
-
-=======
         const safeList = Array.isArray(list) ? list : [];
 
         if (mountedRef.current) setForms(safeList);
@@ -815,7 +792,6 @@ function Dashboard() {
     async (silent = false) => {
       if (!narId) return;
 
->>>>>>> develop
       try {
         const result = await listAdmissionEnquiries({ nar_id: narId, contact });
         const d = result?.data;
@@ -881,10 +857,7 @@ function Dashboard() {
     setDropdownOpen(false);
     const classId = selectedClass.id ?? selectedClass.class_id;
     const classType = getSelectedShift(selectedClass);
-<<<<<<< HEAD
-=======
     const existingForms = buildCompactForms(forms);
->>>>>>> develop
 
     clearFormId(classId);
     clearApplicationData(classId);
@@ -899,10 +872,7 @@ function Dashboard() {
       state: {
         academicYr: selectedClass.academic_yr ?? selectedClass.academicYear,
         classType,
-<<<<<<< HEAD
-=======
         existingForms,
->>>>>>> develop
       },
     });
   };
@@ -953,10 +923,6 @@ function Dashboard() {
 
   const getClassLabel = (classId, form) => {
     const match = findClassById(classId);
-<<<<<<< HEAD
-    if (match) return formatClassLabel(match);
-    return form?.class_name ?? form?.class ?? classId;
-=======
     const rawType = form?.type ?? form?.shift ?? "";
     const hasExplicitType = String(rawType ?? "").trim() !== "";
     const formattedSuffix = formatShiftSuffix(rawType);
@@ -981,7 +947,6 @@ function Dashboard() {
       return `${stripTrailingShift(fallbackName)} (${formattedSuffix})`;
     }
     return fallbackName;
->>>>>>> develop
   };
 
   const getEnquiryClassLabel = (enquiry) => {
@@ -1421,9 +1386,6 @@ function Dashboard() {
   );
 }
 
-<<<<<<< HEAD
-export default Dashboard;
-=======
 export default Dashboard;
 // import { useState, useRef, useEffect, useCallback } from "react";
 // import { useNavigate } from "react-router-dom";
@@ -2195,4 +2157,3 @@ export default Dashboard;
 // }
 
 // export default Dashboard;
->>>>>>> develop
