@@ -323,6 +323,15 @@ function Login() {
     submitResendOtp();
   };
 
+  console.log({
+    path: location.pathname,
+    hasVideo: !!document.querySelector("video"),
+    imgs: [...document.querySelectorAll("img")].map((i) => ({
+      src: i.src,
+      ok: i.complete && i.naturalWidth > 0,
+    })),
+  });
+
   return (
     <div className="min-h-screen">
       <header className="bg-navy sticky top-0 z-40">
