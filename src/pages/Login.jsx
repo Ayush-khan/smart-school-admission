@@ -388,7 +388,7 @@ function Login() {
 
         <div className="relative flex flex-col lg:flex-row gap-5 max-w-3xl w-full">
           {/* Login card */}
-          <div className="flex-1 bg-white/20 backdrop-blur-md rounded-2xl shadow-xl p-5 sm:p-6 border border-white/30">
+          <div className="flex-1 bg-white/20  rounded-2xl shadow-xl p-5 sm:p-6 border border-white/30">
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 text-center mb-4">
               Admission Login
             </h1>
@@ -528,7 +528,7 @@ function Login() {
           </div>
 
           {/* Instructions card */}
-          <div className="lg:w-75 bg-white/85 backdrop-blur-md rounded-2xl shadow-xl p-5 self-start">
+          <div className="lg:w-75 bg-white/85  rounded-2xl shadow-xl p-5 self-start">
             <h2 className="text-xl font-bold text-slate-900 mb-3">
               Instructions
             </h2>
