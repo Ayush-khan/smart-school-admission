@@ -439,7 +439,10 @@ function ClassInstructions() {
               <button
                 onClick={() =>
                   navigate(`/class/${classId}/application/student`, {
-                    state: { classType: location.state?.classType },
+                    state: {
+                      classType: location.state?.classType,
+                      existingForms: location.state?.existingForms,
+                    },
                   })
                 }
                 className="bg-navy text-white text-sm font-medium px-6 py-2.5 rounded-lg hover:bg-navy-light"
