@@ -644,6 +644,7 @@ function ClassStudentDetails() {
 
   const [classData, setClassData] = useState(null);
   const [shiftOptions, setShiftOptions] = useState([]);
+  const [shiftRows, setShiftRows] = useState([]);
   const [loadingClass, setLoadingClass] = useState(true);
   const [saving, setSaving] = useState(false);
   const [remoteForms, setRemoteForms] = useState([]);
@@ -667,6 +668,8 @@ function ClassStudentDetails() {
     watch,
     reset,
     setValue,
+    trigger,
+    getValues,
     formState: { errors },
   } = useForm({
     defaultValues: EMPTY_FORM_VALUES,
@@ -715,6 +718,31 @@ function ClassStudentDetails() {
 
   const watchedFirstName = watch("firstName");
   const watchedShift = watch("shift");
+
+  const shiftDobBounds = useMemo(() => {
+    if (!shouldShowShiftDropdown || !normalizeShift(watchedShift)) return null;
+    const rows = shiftRows.filter(
+      (row) =>
+        normalizeShift(row.type ?? row.shift) === normalizeShift(watchedShift),
+    );
+    if (rows.length !== 1) return null;
+    const min = String(rows[0].age_start_date ?? "").slice(0, 10);
+    const max = String(rows[0].age_end_date ?? "").slice(0, 10);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(min) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(max) ||
+      min > max
+    )
+      return null;
+    return { min, max };
+  }, [shouldShowShiftDropdown, watchedShift, shiftRows]);
+  const dobBounds = shouldShowShiftDropdown
+    ? shiftDobBounds
+    : classData?.dobBounds;
+
+  useEffect(() => {
+    if (shouldShowShiftDropdown && getValues("dob")) void trigger("dob");
+  }, [shouldShowShiftDropdown, watchedShift, dobBounds, getValues, trigger]);
 
   const existingForms = useMemo(() => {
     const fromState = Array.isArray(location.state?.existingForms)
@@ -914,6 +942,7 @@ function ClassStudentDetails() {
             if (!active) return;
             const parsedTypes = parseClassTypesResponse(typesRes);
             setShiftOptions(parsedTypes);
+            setShiftRows(Array.isArray(typesRes?.rows) ? typesRes.rows : []);
 
             if (parsedTypes.length > 0) {
               const savedShift = String(
@@ -933,10 +962,12 @@ function ClassStudentDetails() {
           } catch {
             if (!active) return;
             setShiftOptions([]);
+            setShiftRows([]);
             setValue("shift", "", { shouldValidate: false });
           }
         } else {
           setShiftOptions([]);
+          setShiftRows([]);
         }
       })
       .catch((err) => {
@@ -971,6 +1002,12 @@ function ClassStudentDetails() {
   }, [shouldShowShiftDropdown, watchedShift, classId]);
 
   const onSubmit = async (data) => {
+    if (shouldShowShiftDropdown && !shiftDobBounds) {
+      toast.error(
+        "Date of birth limits are unavailable for the selected shift.",
+      );
+      return;
+    }
     if (formsStatus !== "ready") {
       toast.error("Could not verify existing applications. Please retry.");
       return;
@@ -1170,16 +1207,34 @@ function ClassStudentDetails() {
                 <label className={labelClass}>{reqStar} Date of Birth</label>
                 <input
                   type="date"
-                  min={classData.dobBounds.min}
-                  max={classData.dobBounds.max}
+                  min={dobBounds?.min}
+                  max={dobBounds?.max}
                   className={inputClass}
-                  {...register("dob", dobRulesFor(classData.dobBounds))}
+                  {...register(
+                    "dob",
+                    dobBounds
+                      ? dobRulesFor(dobBounds)
+                      : {
+                          required: "Required",
+                          validate: () =>
+                            watchedShift
+                              ? "Date of birth limits are unavailable for this shift."
+                              : "Select a shift to check date of birth limits.",
+                        },
+                  )}
                 />
                 <p className="text-xs text-slate-400 mt-1">
-                  Allowed: {formatDMY(classData.dobBounds.min)} to{" "}
-                  {formatDMY(classData.dobBounds.max)}
+                  {dobBounds ? (
+                    <>
+                      Allowed: {formatDMY(dobBounds.min)} to{" "}
+                      {formatDMY(dobBounds.max)}
+                    </>
+                  ) : watchedShift ? (
+                    "Date of birth limits are unavailable for this shift."
+                  ) : (
+                    "Select a shift to see the allowed dates."
+                  )}
                 </p>
-                {errors.dob && <p className={errClass}>{errors.dob.message}</p>}
               </div>
               <div>
                 <label className={labelClass}>Birth Place</label>
