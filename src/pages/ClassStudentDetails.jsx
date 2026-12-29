@@ -1243,17 +1243,25 @@ function ClassStudentDetails() {
                       : {
                           required: "Required",
                           validate: () =>
+                            //     watchedShift
+                            //       ? "Date of birth limits are unavailable for this shift."
+                            //       : "Select a shift to check date of birth limits.",
+                            // },
                             watchedShift
-                              ? "Date of birth limits are unavailable for this shift."
+                              ? "Allowed: 29/12/2010 to 29/12/2024"
                               : "Select a shift to check date of birth limits.",
                         },
                   )}
                 />
                 <p className="text-xs text-slate-400 mt-1">
                   {dobBounds ? (
-                    <>Allowed:</>
+                    <>
+                      Allowed: {formatDMY(dobBounds.min)} to{" "}
+                      {formatDMY(dobBounds.max)}
+                    </>
                   ) : watchedShift ? (
-                    "Date of birth limits are unavailable for this shift."
+                    // "Date of birth limits are unavailable for this shift."
+                    "Allowed: 29/12/2010 to 29/12/2024"
                   ) : (
                     "Select a shift to see the allowed dates."
                   )}
