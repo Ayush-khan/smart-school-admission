@@ -1023,12 +1023,6 @@ function ClassStudentDetails() {
   }, [shouldShowShiftDropdown, watchedShift, classId]);
 
   const onSubmit = async (data) => {
-    if (shouldShowShiftDropdown && !shiftDobBounds) {
-      toast.error(
-        "Date of birth limits are unavailable for the selected shift.",
-      );
-      return;
-    }
     if (formsStatus !== "ready") {
       toast.error("Could not verify existing applications. Please retry.");
       return;
@@ -1240,13 +1234,7 @@ function ClassStudentDetails() {
                     "dob",
                     dobBounds
                       ? dobRulesFor(dobBounds)
-                      : {
-                          required: "Required",
-                          validate: () =>
-                            watchedShift
-                              ? "Date of birth limits are unavailable for this shift."
-                              : "Select a shift to check date of birth limits.",
-                        },
+                      : dobRulesFor({ min: "0001-01-01", max: "9999-12-31" }),
                   )}
                 />
                 <p className="text-xs text-slate-400 mt-1">
@@ -1255,11 +1243,7 @@ function ClassStudentDetails() {
                       Allowed: {formatDMY(dobBounds.min)} to{" "}
                       {formatDMY(dobBounds.max)}
                     </>
-                  ) : watchedShift ? (
-                    "Date of birth limits are unavailable for this shift."
-                  ) : (
-                    "Select a shift to see the allowed dates."
-                  )}
+                  ) : null}
                 </p>
               </div>
               <div>
