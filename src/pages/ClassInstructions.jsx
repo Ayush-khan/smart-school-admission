@@ -35,6 +35,8 @@ function normalizeInstructions(raw, classId) {
     d.installments ??
     [];
   return {
+    instructionHtml:
+      typeof d.instruction_html === "string" ? d.instruction_html.trim() : "",
     label: d.label ?? d.class_name ?? d.className ?? classId,
     academicYear:
       d.academic_yr ??
@@ -170,6 +172,11 @@ function ClassInstructions() {
         const raw = await getInstructions(classId, academicYr);
         const normalized = normalizeInstructions(raw, classId);
 
+        if (normalized.instructionHtml) {
+          if (!cancelled) setClassData(normalized);
+          return;
+        }
+
         if (!matchingClass) {
           const classesResult = await getClasses();
           const classes = classesResult.data ?? classesResult;
@@ -231,7 +238,36 @@ function ClassInstructions() {
       </ClassLayout>
     );
   }
-  console.log(classData.label, "classData");
+  if (classData.instructionHtml) {
+    return (
+      <ClassLayout>
+        <div className="space-y-6">
+          <iframe
+            title="Admission instructions"
+            sandbox=""
+            srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:">${classData.instructionHtml}`}
+            className="w-full h-[75vh] min-h-[400px] bg-white rounded-xl shadow-sm border-0"
+          />
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={() =>
+                navigate(`/class/${classId}/application/student`, {
+                  state: {
+                    classType: location.state?.classType,
+                    existingForms: location.state?.existingForms,
+                  },
+                })
+              }
+              className="bg-navy text-white text-sm font-medium px-6 py-2.5 rounded-lg hover:bg-navy-light"
+            >
+              {classData.applicationButtonText}
+            </button>
+          </div>
+        </div>
+      </ClassLayout>
+    );
+  }
   return (
     <ClassLayout>
       <div className="space-y-6">
