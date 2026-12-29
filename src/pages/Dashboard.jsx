@@ -1970,43 +1970,12 @@ function Dashboard() {
     const enquiryId = enquiry.enquiry_id ?? enquiry.id;
     if (enquiryId != null && getEnquiryApplications(narId)[String(enquiryId)])
       return true;
-    const normalize = (value) =>
-      String(value ?? "")
-        .trim()
-        .toLowerCase()
-        .replace(/\s+/g, " ");
-    const name = (item) =>
-      normalize(
-        [item.first_name, item.middle_name ?? item.mid_name, item.last_name]
-          .filter(Boolean)
-          .join(" ") || item.student_name,
-      );
-    const date = (value) => String(value ?? "").slice(0, 10);
+    const reference = enquiry.conversion_reference ?? enquiry.form_id;
+    if (reference != null && String(reference).trim() !== "") return true;
     return forms.some((form) => {
       const linkedId = form.enquiry_id ?? form.enquiryId;
-      if (linkedId != null && enquiryId != null)
-        return String(linkedId) === String(enquiryId);
-      // Older records may lack an enquiry ID. Only match when all identifying
-      // fields are present, avoiding a guess based on a child's name alone.
-      const enquiryYear = normalize(
-        enquiry.academic_yr ?? enquiry.academic_year,
-      );
-      const formYear = normalize(form.academic_yr ?? form.academic_year);
-      const enquiryDob = date(enquiry.dob ?? enquiry.date_of_birth);
-      const formDob = date(form.dob ?? form.date_of_birth);
-      const enquiryClassId = enquiry.class_id ?? enquiry.classId;
-      const formClassId = form.class_id ?? form.classId;
-      return Boolean(
-        name(enquiry) &&
-        name(enquiry) === name(form) &&
-        enquiryDob &&
-        enquiryDob === formDob &&
-        enquiryYear &&
-        enquiryYear === formYear &&
-        enquiryClassId != null &&
-        formClassId != null &&
-        String(enquiryClassId) === String(formClassId),
-      );
+      return (linkedId != null && enquiryId != null && String(linkedId) === String(enquiryId)) ||
+        Boolean(form.enquiry_number && enquiry.enquiry_number && form.enquiry_number === enquiry.enquiry_number);
     });
   };
 

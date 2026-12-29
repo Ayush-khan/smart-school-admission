@@ -452,6 +452,7 @@ import {
   getAdmissionClassTypes,
   listOnlineForms,
   saveStudentDetails,
+  saveEnquiryConversionReference,
 } from "../services/applicationService";
 import { getErrorMessage } from "../services/apiHelpers";
 import { getSessionInfo } from "../utils/session";
@@ -906,7 +907,9 @@ function ClassStudentDetails() {
           try {
             const typesRes = await getAdmissionClassTypes(
               classNameForTypes,
-              enquiryData?.academic_yr ?? enquiryData?.academic_year ?? location.state?.academicYr,
+              enquiryData?.academic_yr ??
+                enquiryData?.academic_year ??
+                location.state?.academicYr,
             );
             if (!active) return;
             const parsedTypes = parseClassTypesResponse(typesRes);
@@ -1006,6 +1009,8 @@ function ClassStudentDetails() {
       if (existingFormId) payload.form_id = existingFormId;
 
       const result = await saveStudentDetails(payload);
+      if (result?.success === false)
+        throw new Error(result.message || "Could not save student details.");
       const serverFormId = getFormIdFromResponse(result);
       if (!serverFormId) {
         throw new Error(
@@ -1013,13 +1018,27 @@ function ClassStudentDetails() {
         );
       }
       saveFormId(classId, serverFormId);
-      if (isFromEnquiry) {
-        saveEnquiryApplication(narId, enquiryData?.enquiry_id ?? enquiryData?.id, serverFormId);
-      }
       saveApplicationSection(classId, "student", {
         ...data,
         shift: finalShift,
       });
+      if (isFromEnquiry) {
+        try {
+          const enquiryNumber = enquiryData?.enquiry_number;
+          if (!enquiryNumber) throw new Error("Enquiry number is missing.");
+          await saveEnquiryConversionReference(enquiryNumber, serverFormId);
+        } catch (error) {
+          toast.error(
+            `Student details saved, but enquiry linking failed. Please retry. ${getErrorMessage(error, "")}`,
+          );
+          return;
+        }
+        saveEnquiryApplication(
+          narId,
+          enquiryData?.enquiry_id ?? enquiryData?.id,
+          serverFormId,
+        );
+      }
       sessionStorage.removeItem(`prefill_enquiry_${classId}`);
       toast.success("Student details saved");
       navigate(`/class/${classId}/application/address`);

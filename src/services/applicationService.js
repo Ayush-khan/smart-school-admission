@@ -140,6 +140,22 @@ export async function saveStudentDetails(payload) {
   return response.data;
 }
 
+export async function saveEnquiryConversionReference(enquiryNumber, formId) {
+  const response = await apiClient.put(
+    "/api/admission/enquiries/conversion-reference",
+    {
+      enquiry_number: enquiryNumber,
+      form_id: formId,
+    },
+  );
+  if (response.data?.success === false) {
+    throw new Error(
+      response.data.message || "Could not link the enquiry to the form.",
+    );
+  }
+  return response.data;
+}
+
 // ---------------------------------------------------------------------------
 // List Online Admission Forms — GET /api/admission/online-forms
 // ---------------------------------------------------------------------------

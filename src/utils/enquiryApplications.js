@@ -1,6 +1,6 @@
 // Local association for forms created from an enquiry. The server must enforce
 // uniqueness as well to cover other browsers and devices.
-const storageKey = (narId) => `enquiry_applications_${narId}`;
+const storageKey = (narId) => `linked_enquiry_applications_${narId}`;
 
 export function getEnquiryApplications(narId) {
   if (!narId) return {};
