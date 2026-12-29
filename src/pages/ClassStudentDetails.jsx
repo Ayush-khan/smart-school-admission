@@ -466,6 +466,7 @@ import {
   nameRules,
   dobRulesFor,
   getDobBounds,
+  getDefaultDobBounds,
   formatDMY,
 } from "../utils/validators";
 import { formatClassLabel, getClassShift } from "../utils/classLabel";
@@ -747,8 +748,9 @@ function ClassStudentDetails() {
         normalizeShift(row.type ?? row.shift) === normalizeShift(watchedShift),
     );
     if (rows.length !== 1) return null;
-    const min = String(rows[0].age_start_date ?? "").slice(0, 10);
-    const max = String(rows[0].age_end_date ?? "").slice(0, 10);
+    const defaults = getDefaultDobBounds();
+    const min = String(rows[0].age_start_date || defaults.min).slice(0, 10);
+    const max = String(rows[0].age_end_date || defaults.max).slice(0, 10);
     if (
       !/^\d{4}-\d{2}-\d{2}$/.test(min) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(max) ||
