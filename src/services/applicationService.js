@@ -69,11 +69,14 @@ export async function getDashboard(narId) {
 
 // get type in the classes in the dashbaord page of admission form when enquirey flow happen
 // get type in the classes in the dashbaord page of admission form when enquirey flow happen
-export const getAdmissionClassTypes = async (classname) => {
+export const getAdmissionClassTypes = async (classname, academicYear) => {
   const cleanName = String(classname ?? "").trim();
   if (!cleanName) return [];
   const res = await apiClient.get("/api/admission/class-types", {
-    params: { classname: cleanName },
+    params: {
+      classname: cleanName,
+      ...(academicYear ? { academic_yr: academicYear } : {}),
+    },
   });
   const payload = res?.data?.data ?? res?.data ?? [];
   if (Array.isArray(payload)) return payload;
