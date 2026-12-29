@@ -622,15 +622,30 @@ const mapValues = (enquiry, savedData, initialShift = "") => {
     subCaste: student.subCaste || e.subcaste || e.sub_caste || "",
     category: student.category || e.category || "",
     studAadhar:
-      additional.studAadhar || e.stud_aadhar || e.aadhar_no || e.aadhaar || "",
+      student.studAadhar ||
+      additional.studAadhar ||
+      e.stud_aadhar ||
+      e.aadhar_no ||
+      e.aadhaar ||
+      "",
     currentSchoolClass:
+      student.currentSchoolClass ||
       additional.currentSchoolClass ||
       e.current_school_class ||
       e.previous_school ||
       "",
-    bloodGroup: additional.bloodGroup || e.blood_group || e.bloodGroup || "",
+    bloodGroup:
+      student.bloodGroup ||
+      additional.bloodGroup ||
+      e.blood_group ||
+      e.bloodGroup ||
+      "",
     achievements:
-      additional.achievements || e.acheivements || e.achievements || "",
+      student.achievements ||
+      additional.achievements ||
+      e.acheivements ||
+      e.achievements ||
+      "",
   };
 };
 
@@ -653,6 +668,12 @@ function ClassStudentDetails() {
   const [formsRetry, setFormsRetry] = useState(0);
 
   const existingFormId = getFormId(classId);
+  const savedStudent = existingFormId ? getApplicationData(classId) : {};
+  const isSavedField = (field) => {
+    const value =
+      savedStudent.student?.[field] ?? savedStudent.additional?.[field];
+    return value != null && String(value).trim() !== "";
+  };
 
   const enquiryData = useMemo(() => {
     if (!isFromEnquiry) return null;
@@ -1087,7 +1108,7 @@ function ClassStudentDetails() {
   };
 
   const inputClass =
-    "w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
+    "w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-slate-100 read-only:text-slate-500";
   const disabledInputClass =
     "w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-slate-100 text-slate-500";
   const labelClass = "block text-sm font-medium text-slate-700 mb-1";
@@ -1146,6 +1167,7 @@ function ClassStudentDetails() {
                 <label className={labelClass}>{reqStar} First Name</label>
                 <input
                   className={inputClass}
+                  readOnly={isSavedField("firstName")}
                   {...register("firstName", nameRules("first name", true))}
                 />
                 {errors.firstName && (
@@ -1156,6 +1178,7 @@ function ClassStudentDetails() {
                 <label className={labelClass}>Middle Name</label>
                 <input
                   className={inputClass}
+                  readOnly={isSavedField("middleName")}
                   {...register("middleName", nameRules("middle name"))}
                 />
                 {errors.middleName && (
@@ -1166,6 +1189,7 @@ function ClassStudentDetails() {
                 <label className={labelClass}>Last Name</label>
                 <input
                   className={inputClass}
+                  readOnly={isSavedField("lastName")}
                   {...register("lastName", nameRules("last name"))}
                 />
                 {errors.lastName && (
@@ -1194,6 +1218,7 @@ function ClassStudentDetails() {
                   <CustomSelect
                     control={control}
                     name="shift"
+                    readOnly={isSavedField("shift")}
                     rules={{ required: "Required" }}
                     options={shiftOptions}
                   />
@@ -1207,6 +1232,7 @@ function ClassStudentDetails() {
                 <label className={labelClass}>{reqStar} Date of Birth</label>
                 <input
                   type="date"
+                  readOnly={isSavedField("dob")}
                   min={dobBounds?.min}
                   max={dobBounds?.max}
                   className={inputClass}
@@ -1225,10 +1251,7 @@ function ClassStudentDetails() {
                 />
                 <p className="text-xs text-slate-400 mt-1">
                   {dobBounds ? (
-                    <>
-                      Allowed: {formatDMY(dobBounds.min)} to{" "}
-                      {formatDMY(dobBounds.max)}
-                    </>
+                    <>Allowed:</>
                   ) : watchedShift ? (
                     "Date of birth limits are unavailable for this shift."
                   ) : (
@@ -1240,6 +1263,7 @@ function ClassStudentDetails() {
                 <label className={labelClass}>Birth Place</label>
                 <input
                   className={inputClass}
+                  readOnly={isSavedField("birthPlace")}
                   {...register("birthPlace", nameRules("birth place"))}
                 />
                 {errors.birthPlace && (
@@ -1250,6 +1274,7 @@ function ClassStudentDetails() {
                 <label className={labelClass}>{reqStar} Mother Tongue</label>
                 <input
                   className={inputClass}
+                  readOnly={isSavedField("motherTongue")}
                   {...register(
                     "motherTongue",
                     nameRules("mother tongue", true),
@@ -1264,6 +1289,7 @@ function ClassStudentDetails() {
                 <CustomSelect
                   control={control}
                   name="gender"
+                  readOnly={isSavedField("gender")}
                   rules={{ required: "Required" }}
                   options={["Male", "Female", "Other"]}
                 />
@@ -1276,6 +1302,7 @@ function ClassStudentDetails() {
                 <CustomSelect
                   control={control}
                   name="religion"
+                  readOnly={isSavedField("religion")}
                   rules={{ required: "Required" }}
                   options={["Christian", "Hindu", "Muslim", "Sikh", "Other"]}
                 />
@@ -1285,17 +1312,26 @@ function ClassStudentDetails() {
               </div>
               <div>
                 <label className={labelClass}>Caste</label>
-                <input className={inputClass} {...register("caste")} />
+                <input
+                  className={inputClass}
+                  readOnly={isSavedField("caste")}
+                  {...register("caste")}
+                />
               </div>
               <div>
                 <label className={labelClass}>Sub-caste</label>
-                <input className={inputClass} {...register("subCaste")} />
+                <input
+                  className={inputClass}
+                  readOnly={isSavedField("subCaste")}
+                  {...register("subCaste")}
+                />
               </div>
               <div>
                 <label className={labelClass}>{reqStar} Category</label>
                 <CustomSelect
                   control={control}
                   name="category"
+                  readOnly={isSavedField("category")}
                   rules={{ required: "Required" }}
                   options={["General", "OBC", "SC", "ST", "Other"]}
                 />
@@ -1318,6 +1354,7 @@ function ClassStudentDetails() {
                   <input
                     className={inputClass}
                     inputMode="numeric"
+                    readOnly={isSavedField("studAadhar")}
                     maxLength={12}
                     {...register("studAadhar", {
                       onChange: (event) => {
@@ -1340,6 +1377,7 @@ function ClassStudentDetails() {
                   <input
                     className={inputClass}
                     maxLength={50}
+                    readOnly={isSavedField("currentSchoolClass")}
                     {...register("currentSchoolClass")}
                   />
                 </div>
@@ -1348,6 +1386,7 @@ function ClassStudentDetails() {
                   <CustomSelect
                     control={control}
                     name="bloodGroup"
+                    readOnly={isSavedField("bloodGroup")}
                     options={["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"]}
                   />
                 </div>
@@ -1356,6 +1395,7 @@ function ClassStudentDetails() {
                 <label className={labelClass}>Achievements (If Any)</label>
                 <textarea
                   rows={3}
+                  readOnly={isSavedField("achievements")}
                   maxLength={500}
                   placeholder="Any notable achievements (academic, sports, cultural, etc.)"
                   className={inputClass}

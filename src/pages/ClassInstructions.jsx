@@ -231,7 +231,7 @@ function ClassInstructions() {
       </ClassLayout>
     );
   }
-
+  console.log(classData.label, "classData");
   return (
     <ClassLayout>
       <div className="space-y-6">
@@ -244,7 +244,8 @@ function ClassInstructions() {
 
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h2 className="font-bold text-slate-800 mb-3 underline text-center">
-            Details, Instructions and Procedure for {classData.label} Admissions
+            Details, Instructions and Procedure for{" "}
+            {classData.label.split(" (")[0]} Admissions
             {classData.academicYear ? ` ${classData.academicYear}` : ""}
           </h2>
           <ul className="list-disc list-outside pl-5 space-y-2 text-sm text-slate-700">
@@ -430,8 +431,13 @@ function ClassInstructions() {
             <p className="pt-3 font-semibold text-slate-800 text-center">
               {classData.contact.principal}
             </p>
-            {classData.contact.principalDesignation && (
+            {/* {classData.contact.principalDesignation && (
               <p className="text-xs text-center text-slate-500 mb-4">
+                {classData.contact.principalDesignation}
+              </p>
+            )} */}
+            {classData.contact.principalDesignation && (
+              <p className="text-xs text-center text-slate-500 mb-4 whitespace-pre-line leading-relaxed">
                 {classData.contact.principalDesignation}
               </p>
             )}
