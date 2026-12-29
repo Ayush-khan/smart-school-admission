@@ -2094,7 +2094,6 @@ function Dashboard() {
     return fallbackName;
   };
 
-  // Remove any trailing shift suffix (e.g. "(Any Shift)") from Enquiry class label
   const getEnquiryClassLabel = (enquiry) => {
     const match = findClassById(enquiry.class_id);
     const rawLabel = match
@@ -2178,7 +2177,7 @@ function Dashboard() {
   return (
     <div className="min-h-screen bg-page">
       <header className="bg-navy sticky top-0 z-40">
-        <div className="max-w-5xl mx-auto px-4 py-1.5 flex flex-col sm:flex-row items-center justify-between gap-1">
+        <div className="max-w-5xl lg:max-w-7xl mx-auto px-4 py-1.5 flex flex-col sm:flex-row items-center justify-between gap-1">
           <SchoolIdentity
             containerClassName="flex items-center gap-3"
             imageClassName="w-9 h-9 bg-white rounded-full object-contain p-0.5 flex-shrink-0"
@@ -2199,7 +2198,7 @@ function Dashboard() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 py-10">
+      <main className="max-w-5xl lg:max-w-7xl mx-auto px-4 py-10">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div
             className="bg-gradient-to-br from-navy to-navy-light rounded-xl shadow-xl p-6 text-white relative z-30 border-t-4 border-brass transition-all duration-300 ease-out hover:-translate-y-2 hover:scale-[1] hover:shadow-2xl hover:shadow-navy/50 hover:ring-2 hover:ring-brass"
@@ -2324,23 +2323,39 @@ function Dashboard() {
 
         {activeTab === "applications" && (
           <div
-            className="bg-white rounded-xl shadow-md overflow-auto table-scroll tab-panel"
+            className="bg-white rounded-xl shadow-md overflow-x-auto overflow-y-auto table-scroll tab-panel"
             style={{ maxHeight: "max(16rem, calc(100dvh - 24rem))" }}
           >
-            <table className="w-full text-sm text-left">
+            <table className="w-full text-[13px] lg:text-sm text-left">
               <thead className="bg-navy text-white sticky top-0 z-10">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Form No</th>
-                  <th className="px-4 py-3 font-semibold">Full Name</th>
-                  <th className="px-4 py-3 font-semibold">Class</th>
-                  <th className="px-4 py-3 font-semibold">
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Form No
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Full Name
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Class
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold">
                     Application Status
                   </th>
-                  <th className="px-4 py-3 font-semibold">Interview Date</th>
-                  <th className="px-4 py-3 font-semibold">Interview Time</th>
-                  <th className="px-4 py-3 font-semibold">Payment Status</th>
-                  <th className="px-4 py-3 font-semibold">Payment</th>
-                  <th className="px-4 py-3 font-semibold">Action</th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Interview Date
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Interview Time
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold">
+                    Payment Status
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Payment
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Action
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -2369,24 +2384,28 @@ function Dashboard() {
                       className="border-t border-slate-100 row-in hover:bg-slate-50 transition-colors"
                       style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
                     >
-                      <td className="px-4 py-3 text-nowrap">{form.form_id}</td>
-                      <td className="px-4 py-3 text-nowrap">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
+                        {form.form_id}
+                      </td>
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {getFullName(form)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {getClassLabel(form.class_id, form)}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {form.admission_form_status}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {getInterviewDate(form)}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {getInterviewTime(form)}
                       </td>
-                      <td className="px-4 py-3">{getPaymentLabel(form)}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
+                        {getPaymentLabel(form)}
+                      </td>
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {isPaid(form) ? (
                           <span
                             className="inline-flex items-center text-green-600"
@@ -2431,7 +2450,7 @@ function Dashboard() {
                           })()
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {isPaid(form) ? (
                           <button
                             onClick={() => handleDownloadForm(form)}
@@ -2461,19 +2480,33 @@ function Dashboard() {
 
         {activeTab === "enquiries" && (
           <div
-            className="bg-white rounded-xl shadow-md overflow-auto table-scroll tab-panel"
+            className="bg-white rounded-xl shadow-md overflow-x-auto overflow-y-auto table-scroll tab-panel"
             style={{ maxHeight: "max(16rem, calc(100dvh - 24rem))" }}
           >
-            <table className="w-full text-sm text-left">
+            <table className="w-full text-[13px] lg:text-sm text-left">
               <thead className="bg-navy text-white sticky top-0 z-10">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Enquiry No</th>
-                  <th className="px-4 py-3 font-semibold">Student Name</th>
-                  <th className="px-4 py-3 font-semibold">Class</th>
-                  <th className="px-4 py-3 font-semibold">Enquiry Date</th>
-                  <th className="px-4 py-3 font-semibold">Enquiry Status</th>
-                  <th className="px-4 py-3 font-semibold">Action</th>
-                  <th className="px-4 py-3 font-semibold">Admission Form</th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Enquiry No
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Student Name
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Class
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Enquiry Date
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Enquiry Status
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Action
+                  </th>
+                  <th className="px-3 py-2.5 lg:px-3.5 lg:py-3 font-semibold whitespace-nowrap">
+                    Admission Form
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -2502,24 +2535,24 @@ function Dashboard() {
                       className="border-t border-slate-100 row-in hover:bg-slate-50 transition-colors"
                       style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
                     >
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {enquiry.enquiry_number ??
                           enquiry.enquiry_id ??
                           enquiry.id}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {getEnquiryStudentName(enquiry)}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {getEnquiryClassWithYear(enquiry)}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {getEnquiryDate(enquiry)}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {enquiry.status ?? enquiry.enquiry_status ?? "—"}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setViewEnquiry(enquiry)}
@@ -2528,7 +2561,7 @@ function Dashboard() {
                           View
                         </button>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
                         {isEnquiryApproved(enquiry) ? (
                           <button
                             type="button"
