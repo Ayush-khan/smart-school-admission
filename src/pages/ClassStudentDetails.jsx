@@ -903,7 +903,10 @@ function ClassStudentDetails() {
 
         if (isFromEnquiry && classNameForTypes) {
           try {
-            const typesRes = await getAdmissionClassTypes(classNameForTypes);
+            const typesRes = await getAdmissionClassTypes(
+              classNameForTypes,
+              enquiryData?.academic_yr ?? enquiryData?.academic_year ?? location.state?.academicYr,
+            );
             if (!active) return;
             const parsedTypes = parseClassTypesResponse(typesRes);
             setShiftOptions(parsedTypes);
@@ -950,6 +953,9 @@ function ClassStudentDetails() {
     isFromEnquiry,
     enquiryData?.class,
     enquiryData?.class_name,
+    enquiryData?.academic_yr,
+    enquiryData?.academic_year,
+    location.state?.academicYr,
     location.state?.classType,
     setValue,
   ]);
