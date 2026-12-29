@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Controller } from 'react-hook-form'
 
-function CustomSelect({ control, name, rules, options, placeholder = 'SELECT' }) {
+function CustomSelect({ control, name, rules, options, placeholder = 'SELECT', readOnly = false }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 
@@ -24,10 +24,11 @@ function CustomSelect({ control, name, rules, options, placeholder = 'SELECT' })
         <div className="relative" ref={ref}>
           <button
             type="button"
+            disabled={readOnly}
             onClick={() => setOpen((prev) => !prev)}
-            className="w-full flex items-center justify-between border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white text-left focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className={`w-full flex items-center justify-between border border-slate-300 rounded-lg px-3 py-2 text-sm text-left focus:outline-none focus:ring-2 focus:ring-blue-500 ${readOnly ? 'bg-slate-100 text-slate-500' : 'bg-white'}`}
           >
-            <span className={field.value ? 'text-slate-800' : 'text-slate-400'}>
+            <span className={readOnly ? 'text-slate-500' : field.value ? 'text-slate-800' : 'text-slate-400'}>
               {field.value || placeholder}
             </span>
             <span className={`text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}>▾</span>

@@ -79,10 +79,7 @@ export const getAdmissionClassTypes = async (classname, academicYear) => {
     },
   });
   const payload = res?.data?.data ?? res?.data ?? [];
-  if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload?.types)) return payload.types;
-  if (Array.isArray(payload?.class_types)) return payload.class_types;
-  return [];
+  return payload;
 };
 // ---------------------------------------------------------------------------
 // Get Admission Instructions — GET /api/admission/instructions/{classId}?academic_yr=
@@ -137,6 +134,22 @@ export async function saveStudentDetails(payload) {
     "/api/admission/student-details",
     payload,
   );
+  return response.data;
+}
+
+export async function saveEnquiryConversionReference(enquiryNumber, formId) {
+  const response = await apiClient.put(
+    "/api/admission/enquiries/conversion-reference",
+    {
+      enquiry_number: enquiryNumber,
+      form_id: formId,
+    },
+  );
+  if (response.data?.success === false) {
+    throw new Error(
+      response.data.message || "Could not link the enquiry to the form.",
+    );
+  }
   return response.data;
 }
 

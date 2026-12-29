@@ -452,6 +452,7 @@ import {
   getAdmissionClassTypes,
   listOnlineForms,
   saveStudentDetails,
+  saveEnquiryConversionReference,
 } from "../services/applicationService";
 import { getErrorMessage } from "../services/apiHelpers";
 import { getSessionInfo } from "../utils/session";
@@ -465,6 +466,7 @@ import {
   nameRules,
   dobRulesFor,
   getDobBounds,
+  getDefaultDobBounds,
   formatDMY,
 } from "../utils/validators";
 import { formatClassLabel, getClassShift } from "../utils/classLabel";
@@ -621,15 +623,30 @@ const mapValues = (enquiry, savedData, initialShift = "") => {
     subCaste: student.subCaste || e.subcaste || e.sub_caste || "",
     category: student.category || e.category || "",
     studAadhar:
-      additional.studAadhar || e.stud_aadhar || e.aadhar_no || e.aadhaar || "",
+      student.studAadhar ||
+      additional.studAadhar ||
+      e.stud_aadhar ||
+      e.aadhar_no ||
+      e.aadhaar ||
+      "",
     currentSchoolClass:
+      student.currentSchoolClass ||
       additional.currentSchoolClass ||
       e.current_school_class ||
       e.previous_school ||
       "",
-    bloodGroup: additional.bloodGroup || e.blood_group || e.bloodGroup || "",
+    bloodGroup:
+      student.bloodGroup ||
+      additional.bloodGroup ||
+      e.blood_group ||
+      e.bloodGroup ||
+      "",
     achievements:
-      additional.achievements || e.acheivements || e.achievements || "",
+      student.achievements ||
+      additional.achievements ||
+      e.acheivements ||
+      e.achievements ||
+      "",
   };
 };
 
@@ -643,6 +660,7 @@ function ClassStudentDetails() {
 
   const [classData, setClassData] = useState(null);
   const [shiftOptions, setShiftOptions] = useState([]);
+  const [shiftRows, setShiftRows] = useState([]);
   const [loadingClass, setLoadingClass] = useState(true);
   const [saving, setSaving] = useState(false);
   const [remoteForms, setRemoteForms] = useState([]);
@@ -651,6 +669,12 @@ function ClassStudentDetails() {
   const [formsRetry, setFormsRetry] = useState(0);
 
   const existingFormId = getFormId(classId);
+  const savedStudent = existingFormId ? getApplicationData(classId) : {};
+  const isSavedField = (field) => {
+    const value =
+      savedStudent.student?.[field] ?? savedStudent.additional?.[field];
+    return value != null && String(value).trim() !== "";
+  };
 
   const enquiryData = useMemo(() => {
     if (!isFromEnquiry) return null;
@@ -666,6 +690,8 @@ function ClassStudentDetails() {
     watch,
     reset,
     setValue,
+    trigger,
+    getValues,
     formState: { errors },
   } = useForm({
     defaultValues: EMPTY_FORM_VALUES,
@@ -714,6 +740,32 @@ function ClassStudentDetails() {
 
   const watchedFirstName = watch("firstName");
   const watchedShift = watch("shift");
+
+  const shiftDobBounds = useMemo(() => {
+    if (!shouldShowShiftDropdown || !normalizeShift(watchedShift)) return null;
+    const rows = shiftRows.filter(
+      (row) =>
+        normalizeShift(row.type ?? row.shift) === normalizeShift(watchedShift),
+    );
+    if (rows.length !== 1) return null;
+    const defaults = getDefaultDobBounds();
+    const min = String(rows[0].age_start_date || defaults.min).slice(0, 10);
+    const max = String(rows[0].age_end_date || defaults.max).slice(0, 10);
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(min) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(max) ||
+      min > max
+    )
+      return null;
+    return { min, max };
+  }, [shouldShowShiftDropdown, watchedShift, shiftRows]);
+  const dobBounds = shouldShowShiftDropdown
+    ? shiftDobBounds
+    : classData?.dobBounds;
+
+  useEffect(() => {
+    if (shouldShowShiftDropdown && getValues("dob")) void trigger("dob");
+  }, [shouldShowShiftDropdown, watchedShift, dobBounds, getValues, trigger]);
 
   const existingForms = useMemo(() => {
     const fromState = Array.isArray(location.state?.existingForms)
@@ -906,11 +958,14 @@ function ClassStudentDetails() {
           try {
             const typesRes = await getAdmissionClassTypes(
               classNameForTypes,
-              enquiryData?.academic_yr ?? enquiryData?.academic_year ?? location.state?.academicYr,
+              enquiryData?.academic_yr ??
+                enquiryData?.academic_year ??
+                location.state?.academicYr,
             );
             if (!active) return;
             const parsedTypes = parseClassTypesResponse(typesRes);
             setShiftOptions(parsedTypes);
+            setShiftRows(Array.isArray(typesRes?.rows) ? typesRes.rows : []);
 
             if (parsedTypes.length > 0) {
               const savedShift = String(
@@ -930,10 +985,12 @@ function ClassStudentDetails() {
           } catch {
             if (!active) return;
             setShiftOptions([]);
+            setShiftRows([]);
             setValue("shift", "", { shouldValidate: false });
           }
         } else {
           setShiftOptions([]);
+          setShiftRows([]);
         }
       })
       .catch((err) => {
@@ -1006,6 +1063,8 @@ function ClassStudentDetails() {
       if (existingFormId) payload.form_id = existingFormId;
 
       const result = await saveStudentDetails(payload);
+      if (result?.success === false)
+        throw new Error(result.message || "Could not save student details.");
       const serverFormId = getFormIdFromResponse(result);
       if (!serverFormId) {
         throw new Error(
@@ -1013,13 +1072,27 @@ function ClassStudentDetails() {
         );
       }
       saveFormId(classId, serverFormId);
-      if (isFromEnquiry) {
-        saveEnquiryApplication(narId, enquiryData?.enquiry_id ?? enquiryData?.id, serverFormId);
-      }
       saveApplicationSection(classId, "student", {
         ...data,
         shift: finalShift,
       });
+      if (isFromEnquiry) {
+        try {
+          const enquiryNumber = enquiryData?.enquiry_number;
+          if (!enquiryNumber) throw new Error("Enquiry number is missing.");
+          await saveEnquiryConversionReference(enquiryNumber, serverFormId);
+        } catch (error) {
+          toast.error(
+            `Student details saved, but enquiry linking failed. Please retry. ${getErrorMessage(error, "")}`,
+          );
+          return;
+        }
+        saveEnquiryApplication(
+          narId,
+          enquiryData?.enquiry_id ?? enquiryData?.id,
+          serverFormId,
+        );
+      }
       sessionStorage.removeItem(`prefill_enquiry_${classId}`);
       toast.success("Student details saved");
       navigate(`/class/${classId}/application/address`);
@@ -1031,7 +1104,7 @@ function ClassStudentDetails() {
   };
 
   const inputClass =
-    "w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500";
+    "w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 read-only:bg-slate-100 read-only:text-slate-500";
   const disabledInputClass =
     "w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-slate-100 text-slate-500";
   const labelClass = "block text-sm font-medium text-slate-700 mb-1";
@@ -1090,6 +1163,7 @@ function ClassStudentDetails() {
                 <label className={labelClass}>{reqStar} First Name</label>
                 <input
                   className={inputClass}
+                  readOnly={isSavedField("firstName")}
                   {...register("firstName", nameRules("first name", true))}
                 />
                 {errors.firstName && (
@@ -1100,6 +1174,7 @@ function ClassStudentDetails() {
                 <label className={labelClass}>Middle Name</label>
                 <input
                   className={inputClass}
+                  readOnly={isSavedField("middleName")}
                   {...register("middleName", nameRules("middle name"))}
                 />
                 {errors.middleName && (
@@ -1110,6 +1185,7 @@ function ClassStudentDetails() {
                 <label className={labelClass}>Last Name</label>
                 <input
                   className={inputClass}
+                  readOnly={isSavedField("lastName")}
                   {...register("lastName", nameRules("last name"))}
                 />
                 {errors.lastName && (
@@ -1138,6 +1214,7 @@ function ClassStudentDetails() {
                   <CustomSelect
                     control={control}
                     name="shift"
+                    readOnly={isSavedField("shift")}
                     rules={{ required: "Required" }}
                     options={shiftOptions}
                   />
@@ -1151,21 +1228,31 @@ function ClassStudentDetails() {
                 <label className={labelClass}>{reqStar} Date of Birth</label>
                 <input
                   type="date"
-                  min={classData.dobBounds.min}
-                  max={classData.dobBounds.max}
+                  readOnly={isSavedField("dob")}
+                  min={dobBounds?.min}
+                  max={dobBounds?.max}
                   className={inputClass}
-                  {...register("dob", dobRulesFor(classData.dobBounds))}
+                  {...register(
+                    "dob",
+                    dobBounds
+                      ? dobRulesFor(dobBounds)
+                      : dobRulesFor({ min: "0001-01-01", max: "9999-12-31" }),
+                  )}
                 />
                 <p className="text-xs text-slate-400 mt-1">
-                  Allowed: {formatDMY(classData.dobBounds.min)} to{" "}
-                  {formatDMY(classData.dobBounds.max)}
+                  {dobBounds ? (
+                    <>
+                      Allowed: {formatDMY(dobBounds.min)} to{" "}
+                      {formatDMY(dobBounds.max)}
+                    </>
+                  ) : null}
                 </p>
-                {errors.dob && <p className={errClass}>{errors.dob.message}</p>}
               </div>
               <div>
                 <label className={labelClass}>Birth Place</label>
                 <input
                   className={inputClass}
+                  readOnly={isSavedField("birthPlace")}
                   {...register("birthPlace", nameRules("birth place"))}
                 />
                 {errors.birthPlace && (
@@ -1176,6 +1263,7 @@ function ClassStudentDetails() {
                 <label className={labelClass}>{reqStar} Mother Tongue</label>
                 <input
                   className={inputClass}
+                  readOnly={isSavedField("motherTongue")}
                   {...register(
                     "motherTongue",
                     nameRules("mother tongue", true),
@@ -1190,6 +1278,7 @@ function ClassStudentDetails() {
                 <CustomSelect
                   control={control}
                   name="gender"
+                  readOnly={isSavedField("gender")}
                   rules={{ required: "Required" }}
                   options={["Male", "Female", "Other"]}
                 />
@@ -1202,6 +1291,7 @@ function ClassStudentDetails() {
                 <CustomSelect
                   control={control}
                   name="religion"
+                  readOnly={isSavedField("religion")}
                   rules={{ required: "Required" }}
                   options={["Christian", "Hindu", "Muslim", "Sikh", "Other"]}
                 />
@@ -1211,17 +1301,26 @@ function ClassStudentDetails() {
               </div>
               <div>
                 <label className={labelClass}>Caste</label>
-                <input className={inputClass} {...register("caste")} />
+                <input
+                  className={inputClass}
+                  readOnly={isSavedField("caste")}
+                  {...register("caste")}
+                />
               </div>
               <div>
                 <label className={labelClass}>Sub-caste</label>
-                <input className={inputClass} {...register("subCaste")} />
+                <input
+                  className={inputClass}
+                  readOnly={isSavedField("subCaste")}
+                  {...register("subCaste")}
+                />
               </div>
               <div>
                 <label className={labelClass}>{reqStar} Category</label>
                 <CustomSelect
                   control={control}
                   name="category"
+                  readOnly={isSavedField("category")}
                   rules={{ required: "Required" }}
                   options={["General", "OBC", "SC", "ST", "Other"]}
                 />
@@ -1244,6 +1343,7 @@ function ClassStudentDetails() {
                   <input
                     className={inputClass}
                     inputMode="numeric"
+                    readOnly={isSavedField("studAadhar")}
                     maxLength={12}
                     {...register("studAadhar", {
                       onChange: (event) => {
@@ -1266,6 +1366,7 @@ function ClassStudentDetails() {
                   <input
                     className={inputClass}
                     maxLength={50}
+                    readOnly={isSavedField("currentSchoolClass")}
                     {...register("currentSchoolClass")}
                   />
                 </div>
@@ -1274,6 +1375,7 @@ function ClassStudentDetails() {
                   <CustomSelect
                     control={control}
                     name="bloodGroup"
+                    readOnly={isSavedField("bloodGroup")}
                     options={["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"]}
                   />
                 </div>
@@ -1282,6 +1384,7 @@ function ClassStudentDetails() {
                 <label className={labelClass}>Achievements (If Any)</label>
                 <textarea
                   rows={3}
+                  readOnly={isSavedField("achievements")}
                   maxLength={500}
                   placeholder="Any notable achievements (academic, sports, cultural, etc.)"
                   className={inputClass}

@@ -35,6 +35,8 @@ function normalizeInstructions(raw, classId) {
     d.installments ??
     [];
   return {
+    instructionHtml:
+      typeof d.instruction_html === "string" ? d.instruction_html.trim() : "",
     label: d.label ?? d.class_name ?? d.className ?? classId,
     academicYear:
       d.academic_yr ??
@@ -170,6 +172,11 @@ function ClassInstructions() {
         const raw = await getInstructions(classId, academicYr);
         const normalized = normalizeInstructions(raw, classId);
 
+        if (normalized.instructionHtml) {
+          if (!cancelled) setClassData(normalized);
+          return;
+        }
+
         if (!matchingClass) {
           const classesResult = await getClasses();
           const classes = classesResult.data ?? classesResult;
@@ -231,7 +238,36 @@ function ClassInstructions() {
       </ClassLayout>
     );
   }
-
+  if (classData.instructionHtml) {
+    return (
+      <ClassLayout>
+        <div className="space-y-6">
+          <iframe
+            title="Admission instructions"
+            sandbox=""
+            srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:">${classData.instructionHtml}`}
+            className="w-full h-[75vh] min-h-[400px] bg-white rounded-xl shadow-sm border-0"
+          />
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={() =>
+                navigate(`/class/${classId}/application/student`, {
+                  state: {
+                    classType: location.state?.classType,
+                    existingForms: location.state?.existingForms,
+                  },
+                })
+              }
+              className="bg-navy text-white text-sm font-medium px-6 py-2.5 rounded-lg hover:bg-navy-light"
+            >
+              {classData.applicationButtonText}
+            </button>
+          </div>
+        </div>
+      </ClassLayout>
+    );
+  }
   return (
     <ClassLayout>
       <div className="space-y-6">
@@ -244,7 +280,8 @@ function ClassInstructions() {
 
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h2 className="font-bold text-slate-800 mb-3 underline text-center">
-            Details, Instructions and Procedure for {classData.label} Admissions
+            Details, Instructions and Procedure for{" "}
+            {classData.label.split(" (")[0]} Admissions
             {classData.academicYear ? ` ${classData.academicYear}` : ""}
           </h2>
           <ul className="list-disc list-outside pl-5 space-y-2 text-sm text-slate-700">
@@ -430,8 +467,13 @@ function ClassInstructions() {
             <p className="pt-3 font-semibold text-slate-800 text-center">
               {classData.contact.principal}
             </p>
-            {classData.contact.principalDesignation && (
+            {/* {classData.contact.principalDesignation && (
               <p className="text-xs text-center text-slate-500 mb-4">
+                {classData.contact.principalDesignation}
+              </p>
+            )} */}
+            {classData.contact.principalDesignation && (
+              <p className="text-xs text-center text-slate-500 mb-4 whitespace-pre-line leading-relaxed">
                 {classData.contact.principalDesignation}
               </p>
             )}

@@ -38,7 +38,7 @@ export const mobileRules = (required = false) => ({
 })
 
 // Date of birth window comes from the backend per class (age_start_date / age_end_date).
-// If either one is null, fall back to the old default window: 2 to 16 years old.
+// If either one is null, use the default window: 4 to 14 years old.
 export const todayISO = () => new Date().toISOString().split('T')[0]
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -50,10 +50,13 @@ const yearsAgoISO = (n) => {
 }
 const isoOrEmpty = (v) => /^(\d{4}-\d{2}-\d{2})/.exec(v || '')?.[1] ?? ''
 
+export const getDefaultDobBounds = () => ({ min: yearsAgoISO(14), max: yearsAgoISO(4) })
+
 export function getDobBounds(cls) {
   const today = toISO(new Date())
-  const min = isoOrEmpty(cls?.age_start_date) || yearsAgoISO(16)
-  let max = isoOrEmpty(cls?.age_end_date) || yearsAgoISO(2)
+  const defaults = getDefaultDobBounds()
+  const min = isoOrEmpty(cls?.age_start_date) || defaults.min
+  let max = isoOrEmpty(cls?.age_end_date) || defaults.max
   if (max > today) max = today // a birth date can never be in the future
   return { min, max }
 }
