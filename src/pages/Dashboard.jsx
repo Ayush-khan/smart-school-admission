@@ -1714,6 +1714,7 @@ import {
 } from "../services/applicationService";
 import { getErrorMessage } from "../services/apiHelpers";
 import { getSessionInfo, clearSession } from "../utils/session";
+import { getEnquiryApplications } from "../utils/enquiryApplications";
 import { clearFormId, saveFormId } from "../utils/formId";
 import {
   clearApplicationData,
@@ -1965,6 +1966,50 @@ function Dashboard() {
     );
   };
 
+  const hasEnquiryForm = (enquiry) => {
+    const enquiryId = enquiry.enquiry_id ?? enquiry.id;
+    if (enquiryId != null && getEnquiryApplications(narId)[String(enquiryId)])
+      return true;
+    const normalize = (value) =>
+      String(value ?? "")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, " ");
+    const name = (item) =>
+      normalize(
+        [item.first_name, item.middle_name ?? item.mid_name, item.last_name]
+          .filter(Boolean)
+          .join(" ") || item.student_name,
+      );
+    const date = (value) => String(value ?? "").slice(0, 10);
+    return forms.some((form) => {
+      const linkedId = form.enquiry_id ?? form.enquiryId;
+      if (linkedId != null && enquiryId != null)
+        return String(linkedId) === String(enquiryId);
+      // Older records may lack an enquiry ID. Only match when all identifying
+      // fields are present, avoiding a guess based on a child's name alone.
+      const enquiryYear = normalize(
+        enquiry.academic_yr ?? enquiry.academic_year,
+      );
+      const formYear = normalize(form.academic_yr ?? form.academic_year);
+      const enquiryDob = date(enquiry.dob ?? enquiry.date_of_birth);
+      const formDob = date(form.dob ?? form.date_of_birth);
+      const enquiryClassId = enquiry.class_id ?? enquiry.classId;
+      const formClassId = form.class_id ?? form.classId;
+      return Boolean(
+        name(enquiry) &&
+        name(enquiry) === name(form) &&
+        enquiryDob &&
+        enquiryDob === formDob &&
+        enquiryYear &&
+        enquiryYear === formYear &&
+        enquiryClassId != null &&
+        formClassId != null &&
+        String(enquiryClassId) === String(formClassId),
+      );
+    });
+  };
+
   const handleClassSelect = (selectedClass) => {
     setDropdownOpen(false);
     const classId = selectedClass.id ?? selectedClass.class_id;
@@ -1988,6 +2033,7 @@ function Dashboard() {
   };
 
   const handleApplyFromEnquiry = (enquiry) => {
+    if (loadingForms || hasEnquiryForm(enquiry)) return;
     const classId = enquiry.class_id ?? enquiry.classId;
     if (!classId) {
       toast.error("Class information is missing for this enquiry.");
@@ -2562,7 +2608,9 @@ function Dashboard() {
                         </button>
                       </td>
                       <td className="px-3 py-2.5 lg:px-3.5 lg:py-3 whitespace-nowrap">
-                        {isEnquiryApproved(enquiry) ? (
+                        {isEnquiryApproved(enquiry) &&
+                        !loadingForms &&
+                        !hasEnquiryForm(enquiry) ? (
                           <button
                             type="button"
                             onClick={() => handleApplyFromEnquiry(enquiry)}

@@ -455,6 +455,7 @@ import {
 } from "../services/applicationService";
 import { getErrorMessage } from "../services/apiHelpers";
 import { getSessionInfo } from "../utils/session";
+import { saveEnquiryApplication } from "../utils/enquiryApplications";
 import toast from "react-hot-toast";
 import ClassLayout from "../layouts/ClassLayout";
 import InfoNote from "../components/InfoNote";
@@ -1012,6 +1013,9 @@ function ClassStudentDetails() {
         );
       }
       saveFormId(classId, serverFormId);
+      if (isFromEnquiry) {
+        saveEnquiryApplication(narId, enquiryData?.enquiry_id ?? enquiryData?.id, serverFormId);
+      }
       saveApplicationSection(classId, "student", {
         ...data,
         shift: finalShift,
