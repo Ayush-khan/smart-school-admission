@@ -171,7 +171,11 @@ function SchoolIdentity({
     <>
       <div className={containerClassName}>
         {schoolCode === "SACS" ? (
+<<<<<<< HEAD
           // SACS: Inline CSS wala image
+=======
+          // SACS LOGO - HALKA WHITE BACKING + CLEAN THIN BORDER
+>>>>>>> develop
           <img
             src={imageSrc}
             alt={`${school?.name ?? FALLBACK_NAME} logo`}
@@ -184,14 +188,35 @@ function SchoolIdentity({
               objectFit: "contain",
               backgroundColor: "transparent",
               border: "none",
+<<<<<<< HEAD
+=======
+              borderRadius: "0",
+              padding: "0",
+>>>>>>> develop
               boxShadow: "none",
               opacity: 1,
               visibility: "visible",
               mixBlendMode: "normal",
+<<<<<<< HEAD
             }}
           />
         ) : (
           // Other schools: Purana image code
+=======
+              filter: [
+                // Crisp thin white outline (4 directions, 0 blur)
+                "drop-shadow(1px 0 0 rgba(255, 255, 255, 0.9))",
+                "drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.9))",
+                "drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9))",
+                "drop-shadow(0 -1px 0 rgba(255, 255, 255, 0.9))",
+                // Peeche halka white tint + subtle depth
+                "drop-shadow(0 0 5px rgba(255, 255, 255, 0.22))",
+              ].join(" "),
+            }}
+          />
+        ) : (
+          // OTHER SCHOOLS - ORIGINAL LOGO
+>>>>>>> develop
           <img
             src={imageSrc}
             alt={`${school?.name ?? FALLBACK_NAME} logo`}
