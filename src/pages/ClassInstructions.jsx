@@ -1304,14 +1304,15 @@ import { formatClassLabel } from "../utils/classLabel";
 const DYNAMIC_HTML_STYLES = `
   <style>
     *, *::before, *::after { box-sizing: border-box; }
-    html, body {
-      margin: 0 !important;
-      padding: 0 !important;
-      background: #ffffff !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      overflow-x: hidden !important;
-    }
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #ffffff !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+}
     body {
       padding: clamp(14px, 3vw, 32px) !important;
       font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
@@ -1389,8 +1390,26 @@ const DYNAMIC_HTML_STYLES = `
     }
     @media (max-width: 640px) {
       body {
+        width: 100% !important;
+        max-width: none !important;
         padding: 12px !important;
         font-size: 13px !important;
+      }
+      body > * {
+        max-width: 100% !important;
+      }
+      body div, body section, body article, body main {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      img, video {
+        max-width: 100% !important;
+        height: auto !important;
       }
       p, p.bullet, p.notice, p.heading {
         text-align: left !important;
@@ -1468,20 +1487,22 @@ const IFRAME_BRIDGE_SCRIPT = `
       }, true);
 
       function sendHeight() {
-        var h = Math.max(
-          document.documentElement ? document.documentElement.scrollHeight : 0,
-          document.body ? document.body.scrollHeight : 0
-        );
+        var h = document.body ? Math.max(document.body.scrollHeight, document.body.getBoundingClientRect().height) : 0;
         if (h > 0 && window.parent) {
           window.parent.postMessage({ type: "CLASS_INSTRUCTIONS_HEIGHT", height: h }, "*");
         }
       }
 
+      var observing = false;
       function onReady() {
         prepareAnchors();
         sendHeight();
         setTimeout(sendHeight, 150);
         setTimeout(sendHeight, 500);
+        if (!observing && typeof ResizeObserver !== "undefined" && document.body) {
+          observing = true;
+          new ResizeObserver(sendHeight).observe(document.body);
+        }
       }
 
       if (document.readyState === "loading") {
@@ -1490,17 +1511,14 @@ const IFRAME_BRIDGE_SCRIPT = `
         onReady();
       }
       window.addEventListener("load", onReady);
-
-      if (typeof ResizeObserver !== "undefined" && document.body) {
-        new ResizeObserver(sendHeight).observe(document.body);
-      }
+      window.addEventListener("resize", sendHeight);
     })();
   </script>
 `;
 
 function buildStyledInstructionDoc(html) {
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:">`;
-  const injectBeforeCloseHead = `${csp}${DYNAMIC_HTML_STYLES}`;
+  const injectBeforeCloseHead = `<meta name="viewport" content="width=device-width, initial-scale=1">${csp}${DYNAMIC_HTML_STYLES}`;
   const injectBeforeCloseBody = `${IFRAME_BRIDGE_SCRIPT}`;
 
   let doc = String(html || "");
@@ -1663,7 +1681,7 @@ function ClassInstructions() {
         payload.height > 120 &&
         (!iframeRef.current || event.source === iframeRef.current.contentWindow)
       ) {
-        setIframeHeight(Math.min(Math.max(payload.height + 24, 420), 6000));
+        setIframeHeight(Math.max(Math.ceil(payload.height), 420));
         return;
       }
 
@@ -1778,18 +1796,18 @@ function ClassInstructions() {
     const styledDoc = buildStyledInstructionDoc(classData.instructionHtml);
     return (
       <ClassLayout>
-        <div className="w-full max-w-5xl mx-auto space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="w-full min-w-0 max-w-5xl mx-auto space-y-4">
+          <div className="w-full min-w-0 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div
               className="h-1.5 w-full"
               style={{ backgroundColor: "#C03078" }}
             />
             <div className="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <h1 className="text-sm sm:text-base font-semibold text-slate-800">
                   Admission Instructions
                 </h1>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 truncate">
                   {classData.label && classData.label !== classId
                     ? classData.label.split(" (")[0]
                     : "Class Instructions"}
@@ -1797,37 +1815,23 @@ function ClassInstructions() {
                 </p>
               </div>
             </div>
-            <div className="w-full overflow-x-auto">
+            <div className="w-full min-w-0 overflow-hidden">
               <iframe
                 ref={iframeRef}
                 title="Admission instructions"
                 sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
                 srcDoc={styledDoc}
-                style={{ height: `${iframeHeight}px` }}
-                className="w-full min-w-full border-0 block bg-white"
+                style={{
+                  width: "100%",
+                  minWidth: "100%",
+                  maxWidth: "100%",
+                  height: `${iframeHeight}px`,
+                }}
+                className="w-full min-w-full max-w-full border-0 block bg-white"
               />
             </div>
           </div>
-
-          <div className="sticky bottom-3 z-20 bg-white/95 backdrop-blur border border-slate-200 rounded-xl shadow-sm px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-xs text-slate-600 text-center sm:text-left">
-              Please review the instructions above before continuing.
-            </p>
-            <button
-              type="button"
-              onClick={() =>
-                navigate(`/class/${classId}/application/student`, {
-                  state: {
-                    classType: location.state?.classType,
-                    existingForms: location.state?.existingForms,
-                  },
-                })
-              }
-              className="w-full sm:w-auto bg-navy text-white text-sm font-medium px-6 py-2.5 rounded-lg hover:bg-navy-light transition-colors whitespace-nowrap"
-            >
-              → {classData.applicationButtonText}
-            </button>
-          </div>
+          ...
         </div>
       </ClassLayout>
     );
