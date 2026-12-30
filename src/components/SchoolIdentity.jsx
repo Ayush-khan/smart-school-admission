@@ -6,7 +6,8 @@ import { getSchoolInformation } from "../services/schoolService";
 
 const FALLBACK_NAME = "Evolvu Smart School";
 console.log("getSchoolInformation", getSchoolInformation);
-function getSchoolRecord(response) {
+
+export function getSchoolRecord(response) {
   let record = response;
 
   while (record && typeof record === "object") {
@@ -56,48 +57,7 @@ function SchoolIdentity({
   const [school, setSchool] = useState(null);
   const [imageSrc, setImageSrc] = useState(logo);
   const [schoolCode, setSchoolCode] = useState("");
-  // useEffect(() => {
-  //   let isMounted = true;
 
-  //   getSchoolInformation()
-  //     .then((response) => {
-  //       const record = getSchoolRecord(response);
-  //       const name = record?.school_name ?? record?.schoolName ?? record?.name;
-  //       const schoolLogo =
-  //         record?.school_logo ??
-  //         record?.school_logo_url ??
-  //         record?.school_logo_path ??
-  //         record?.logo_url ??
-  //         record?.logo;
-
-  //       if (typeof name !== "string" && typeof schoolLogo !== "string") {
-  //         throw new Error(
-  //           "The school information response did not include a school name or logo.",
-  //         );
-  //       }
-
-  //       if (isMounted) {
-  //         setSchool({
-  //           name:
-  //             typeof name === "string" && name.trim()
-  //               ? name.trim()
-  //               : FALLBACK_NAME,
-  //         });
-  //         const logoUrl = getLogoUrl(schoolLogo);
-  //         if (logoUrl) setImageSrc(logoUrl);
-  //       }
-  //     })
-  //     .catch((error) => {
-  //       if (isMounted)
-  //         toast.error(
-  //           getErrorMessage(error, "Could not load school information."),
-  //         );
-  //     });
-
-  //   return () => {
-  //     isMounted = false;
-  //   };
-  // }, []);
   useEffect(() => {
     let isMounted = true;
 
@@ -167,6 +127,7 @@ function SchoolIdentity({
       console.log("9. SchoolIdentity Component Unmounted");
     };
   }, []);
+
   return (
     <>
       <div className={containerClassName}>
