@@ -1304,14 +1304,15 @@ import { formatClassLabel } from "../utils/classLabel";
 const DYNAMIC_HTML_STYLES = `
   <style>
     *, *::before, *::after { box-sizing: border-box; }
-    html, body {
-      margin: 0 !important;
-      padding: 0 !important;
-      background: #ffffff !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      overflow-x: hidden !important;
-    }
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #ffffff !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+}
     body {
       padding: clamp(14px, 3vw, 32px) !important;
       font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
@@ -1339,12 +1340,8 @@ const DYNAMIC_HTML_STYLES = `
       color: #2563eb !important;
       text-decoration: underline !important;
       cursor: pointer !important;
-<<<<<<< HEAD
-      word-break: break-word;
-=======
       word-break: break-word !important;
       overflow-wrap: anywhere !important;
->>>>>>> 5d72389103dd3ebb9f880089ac2685d072f789f3
     }
     span[style*="background-color:yellow"],
     span[style*="background-color: yellow"] {
@@ -1393,8 +1390,26 @@ const DYNAMIC_HTML_STYLES = `
     }
     @media (max-width: 640px) {
       body {
+        width: 100% !important;
+        max-width: none !important;
         padding: 12px !important;
         font-size: 13px !important;
+      }
+      body > * {
+        max-width: 100% !important;
+      }
+      body div, body section, body article, body main {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      img, video {
+        max-width: 100% !important;
+        height: auto !important;
       }
       p, p.bullet, p.notice, p.heading {
         text-align: left !important;
@@ -1424,85 +1439,6 @@ const DYNAMIC_HTML_STYLES = `
 const IFRAME_BRIDGE_SCRIPT = `
   <script>
     (function () {
-<<<<<<< HEAD
-      var URL_REGEX = /((?:https?:\\/\\/|www\\.)[^\\s<>"')]+|(?:[a-z0-9-]+\\.)+(?:edu\\.in|ac\\.in|gov\\.in|org\\.in|co\\.in|in|com|org|net)(?:\\/[^\\s<>"')]*)?)/gi;
-
-      function normalizeHref(raw) {
-        var val = String(raw || "").replace(/[.,;:!?]+$/, "").trim();
-        if (!val) return "";
-        if (/^mailto:/i.test(val)) return val;
-        if (/^https?:\\/\\//i.test(val)) return val;
-        return "https://" + val;
-      }
-
-      function linkifyTextNodes(root) {
-        if (!root || !document.createTreeWalker) return;
-        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-        var nodes = [];
-        var current;
-        while ((current = walker.nextNode())) {
-          var parent = current.parentElement;
-          if (!parent || parent.closest("a, script, style, textarea")) continue;
-          if (URL_REGEX.test(current.nodeValue || "")) {
-            nodes.push(current);
-          }
-          URL_REGEX.lastIndex = 0;
-        }
-
-        nodes.forEach(function (textNode) {
-          var text = textNode.nodeValue || "";
-          var frag = document.createDocumentFragment();
-          var lastIndex = 0;
-          var match;
-          URL_REGEX.lastIndex = 0;
-
-          while ((match = URL_REGEX.exec(text)) !== null) {
-            var matched = match[0];
-            var start = match.index;
-            if (start > lastIndex) {
-              frag.appendChild(document.createTextNode(text.slice(lastIndex, start)));
-            }
-            var clean = matched.replace(/[.,;:!?]+$/, "");
-            var trailing = matched.slice(clean.length);
-            var href = normalizeHref(clean);
-
-            if (href) {
-              var a = document.createElement("a");
-              a.href = href;
-              a.textContent = clean;
-              a.target = "_blank";
-              a.rel = "noopener noreferrer";
-              frag.appendChild(a);
-            } else {
-              frag.appendChild(document.createTextNode(clean));
-            }
-            if (trailing) {
-              frag.appendChild(document.createTextNode(trailing));
-            }
-            lastIndex = start + matched.length;
-          }
-
-          if (lastIndex < text.length) {
-            frag.appendChild(document.createTextNode(text.slice(lastIndex)));
-          }
-          if (textNode.parentNode) {
-            textNode.parentNode.replaceChild(frag, textNode);
-          }
-        });
-      }
-
-      function prepareLinks() {
-        document.querySelectorAll("a[href]").forEach(function (a) {
-          a.setAttribute("target", "_blank");
-          a.setAttribute("rel", "noopener noreferrer");
-        });
-        if (document.body) {
-          linkifyTextNodes(document.body);
-        }
-      }
-
-      function triggerOpen(href) {
-=======
       function normalizeAnchorHref(raw) {
         var val = String(raw || "").trim();
         if (!val) return "";
@@ -1524,7 +1460,6 @@ const IFRAME_BRIDGE_SCRIPT = `
       }
 
       function openInNewTab(href) {
->>>>>>> 5d72389103dd3ebb9f880089ac2685d072f789f3
         if (!href) return;
         try {
           if (window.parent && window.parent !== window) {
@@ -1540,15 +1475,6 @@ const IFRAME_BRIDGE_SCRIPT = `
       }
 
       document.addEventListener("click", function (event) {
-<<<<<<< HEAD
-        var anchor = event.target && event.target.closest ? event.target.closest("a[href]") : null;
-        if (!anchor) return;
-        var href = normalizeHref(anchor.getAttribute("href"));
-        if (!href) return;
-        event.preventDefault();
-        event.stopPropagation();
-        triggerOpen(href);
-=======
         var anchor = event.target && event.target.closest
           ? event.target.closest("a[href]")
           : null;
@@ -1558,28 +1484,25 @@ const IFRAME_BRIDGE_SCRIPT = `
         event.preventDefault();
         event.stopPropagation();
         openInNewTab(href);
->>>>>>> 5d72389103dd3ebb9f880089ac2685d072f789f3
       }, true);
 
       function sendHeight() {
-        var h = Math.max(
-          document.documentElement ? document.documentElement.scrollHeight : 0,
-          document.body ? document.body.scrollHeight : 0
-        );
+        var h = document.body ? Math.max(document.body.scrollHeight, document.body.getBoundingClientRect().height) : 0;
         if (h > 0 && window.parent) {
           window.parent.postMessage({ type: "CLASS_INSTRUCTIONS_HEIGHT", height: h }, "*");
         }
       }
 
+      var observing = false;
       function onReady() {
-<<<<<<< HEAD
-        prepareLinks();
-=======
         prepareAnchors();
->>>>>>> 5d72389103dd3ebb9f880089ac2685d072f789f3
         sendHeight();
         setTimeout(sendHeight, 150);
         setTimeout(sendHeight, 500);
+        if (!observing && typeof ResizeObserver !== "undefined" && document.body) {
+          observing = true;
+          new ResizeObserver(sendHeight).observe(document.body);
+        }
       }
 
       if (document.readyState === "loading") {
@@ -1588,17 +1511,14 @@ const IFRAME_BRIDGE_SCRIPT = `
         onReady();
       }
       window.addEventListener("load", onReady);
-
-      if (typeof ResizeObserver !== "undefined" && document.body) {
-        new ResizeObserver(sendHeight).observe(document.body);
-      }
+      window.addEventListener("resize", sendHeight);
     })();
   </script>
 `;
 
 function buildStyledInstructionDoc(html) {
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:">`;
-  const injectBeforeCloseHead = `${csp}${DYNAMIC_HTML_STYLES}`;
+  const injectBeforeCloseHead = `<meta name="viewport" content="width=device-width, initial-scale=1">${csp}${DYNAMIC_HTML_STYLES}`;
   const injectBeforeCloseBody = `${IFRAME_BRIDGE_SCRIPT}`;
 
   let doc = String(html || "");
@@ -1761,7 +1681,7 @@ function ClassInstructions() {
         payload.height > 120 &&
         (!iframeRef.current || event.source === iframeRef.current.contentWindow)
       ) {
-        setIframeHeight(Math.min(Math.max(payload.height + 24, 420), 6000));
+        setIframeHeight(Math.max(Math.ceil(payload.height), 420));
         return;
       }
 
@@ -1876,18 +1796,18 @@ function ClassInstructions() {
     const styledDoc = buildStyledInstructionDoc(classData.instructionHtml);
     return (
       <ClassLayout>
-        <div className="w-full max-w-5xl mx-auto space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="w-full min-w-0 max-w-5xl mx-auto space-y-4">
+          <div className="w-full min-w-0 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div
               className="h-1.5 w-full"
               style={{ backgroundColor: "#C03078" }}
             />
             <div className="px-4 sm:px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <h1 className="text-sm sm:text-base font-semibold text-slate-800">
                   Admission Instructions
                 </h1>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 truncate">
                   {classData.label && classData.label !== classId
                     ? classData.label.split(" (")[0]
                     : "Class Instructions"}
@@ -1895,48 +1815,23 @@ function ClassInstructions() {
                 </p>
               </div>
             </div>
-<<<<<<< HEAD
-            <iframe
-              ref={iframeRef}
-              title="Admission instructions"
-              sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-              srcDoc={styledDoc}
-              style={{ height: `${iframeHeight}px` }}
-              className="w-full border-0 block bg-white"
-            />
-=======
-            <div className="w-full overflow-x-auto">
+            <div className="w-full min-w-0 overflow-hidden">
               <iframe
                 ref={iframeRef}
                 title="Admission instructions"
                 sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
                 srcDoc={styledDoc}
-                style={{ height: `${iframeHeight}px` }}
-                className="w-full min-w-full border-0 block bg-white"
+                style={{
+                  width: "100%",
+                  minWidth: "100%",
+                  maxWidth: "100%",
+                  height: `${iframeHeight}px`,
+                }}
+                className="w-full min-w-full max-w-full border-0 block bg-white"
               />
             </div>
->>>>>>> 5d72389103dd3ebb9f880089ac2685d072f789f3
           </div>
-
-          <div className="sticky bottom-3 z-20 bg-white/95 backdrop-blur border border-slate-200 rounded-xl shadow-sm px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <p className="text-xs text-slate-600 text-center sm:text-left">
-              Please review the instructions above before continuing.
-            </p>
-            <button
-              type="button"
-              onClick={() =>
-                navigate(`/class/${classId}/application/student`, {
-                  state: {
-                    classType: location.state?.classType,
-                    existingForms: location.state?.existingForms,
-                  },
-                })
-              }
-              className="w-full sm:w-auto bg-navy text-white text-sm font-medium px-6 py-2.5 rounded-lg hover:bg-navy-light transition-colors whitespace-nowrap"
-            >
-              → {classData.applicationButtonText}
-            </button>
-          </div>
+          ...
         </div>
       </ClassLayout>
     );
