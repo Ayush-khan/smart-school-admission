@@ -1,4 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { getSchoolInformation } from './services/schoolService'
+import { getSchoolRecord } from './components/SchoolIdentity'
 import { Toaster } from 'react-hot-toast'
 import Login from './pages/Login'
 import VerifyOtp from './pages/VerifyOtp'
@@ -18,6 +21,17 @@ import PaymentResult from './pages/PaymentResult'
 
 
 function App() {
+  useEffect(() => {
+    let active = true
+    getSchoolInformation().then((response) => {
+      const school = getSchoolRecord(response)
+      const name = school?.school_name ?? school?.schoolName ?? school?.name
+      if (active && typeof name === 'string' && name.trim()) {
+        document.title = `${name.trim()} — Online Admission Portal`
+      }
+    }).catch(() => {})
+    return () => { active = false }
+  }, [])
   return (
     <>
       <Toaster position="top-center" toastOptions={{ duration: 3000 }} />

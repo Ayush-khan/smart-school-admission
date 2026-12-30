@@ -7,7 +7,7 @@ import { getSchoolInformation } from "../services/schoolService";
 const FALLBACK_NAME = "Evolvu Smart School";
 console.log("getSchoolInformation", getSchoolInformation);
 
-function getSchoolRecord(response) {
+export function getSchoolRecord(response) {
   let record = response;
 
   while (record && typeof record === "object") {
