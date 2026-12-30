@@ -539,6 +539,12 @@ const DYNAMIC_HTML_STYLES = `
       padding-left: 22px !important;
       margin-bottom: 8px !important;
     }
+    a, a * {
+      color: #2563eb !important;
+      text-decoration: underline !important;
+      cursor: pointer !important;
+      word-break: break-word;
+    }
     span[style*="background-color:yellow"],
     span[style*="background-color: yellow"] {
       background-color: #fef3c7 !important;
@@ -590,9 +596,110 @@ const DYNAMIC_HTML_STYLES = `
   </style>
 `;
 
-const AUTO_HEIGHT_SCRIPT = `
+const IFRAME_BRIDGE_SCRIPT = `
   <script>
     (function () {
+      var URL_REGEX = /((?:https?:\\/\\/|www\\.)[^\\s<>"')]+|(?:[a-z0-9-]+\\.)+(?:edu\\.in|ac\\.in|gov\\.in|org\\.in|co\\.in|in|com|org|net)(?:\\/[^\\s<>"')]*)?)/gi;
+
+      function normalizeHref(raw) {
+        var val = String(raw || "").replace(/[.,;:!?]+$/, "").trim();
+        if (!val) return "";
+        if (/^mailto:/i.test(val)) return val;
+        if (/^https?:\\/\\//i.test(val)) return val;
+        return "https://" + val;
+      }
+
+      function linkifyTextNodes(root) {
+        if (!root || !document.createTreeWalker) return;
+        var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        var nodes = [];
+        var current;
+        while ((current = walker.nextNode())) {
+          var parent = current.parentElement;
+          if (!parent || parent.closest("a, script, style, textarea")) continue;
+          if (URL_REGEX.test(current.nodeValue || "")) {
+            nodes.push(current);
+          }
+          URL_REGEX.lastIndex = 0;
+        }
+
+        nodes.forEach(function (textNode) {
+          var text = textNode.nodeValue || "";
+          var frag = document.createDocumentFragment();
+          var lastIndex = 0;
+          var match;
+          URL_REGEX.lastIndex = 0;
+
+          while ((match = URL_REGEX.exec(text)) !== null) {
+            var matched = match[0];
+            var start = match.index;
+            if (start > lastIndex) {
+              frag.appendChild(document.createTextNode(text.slice(lastIndex, start)));
+            }
+            var clean = matched.replace(/[.,;:!?]+$/, "");
+            var trailing = matched.slice(clean.length);
+            var href = normalizeHref(clean);
+
+            if (href) {
+              var a = document.createElement("a");
+              a.href = href;
+              a.textContent = clean;
+              a.target = "_blank";
+              a.rel = "noopener noreferrer";
+              frag.appendChild(a);
+            } else {
+              frag.appendChild(document.createTextNode(clean));
+            }
+            if (trailing) {
+              frag.appendChild(document.createTextNode(trailing));
+            }
+            lastIndex = start + matched.length;
+          }
+
+          if (lastIndex < text.length) {
+            frag.appendChild(document.createTextNode(text.slice(lastIndex)));
+          }
+          if (textNode.parentNode) {
+            textNode.parentNode.replaceChild(frag, textNode);
+          }
+        });
+      }
+
+      function prepareLinks() {
+        document.querySelectorAll("a[href]").forEach(function (a) {
+          a.setAttribute("target", "_blank");
+          a.setAttribute("rel", "noopener noreferrer");
+        });
+        if (document.body) {
+          linkifyTextNodes(document.body);
+        }
+      }
+
+      function triggerOpen(href) {
+        if (!href) return;
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: "CLASS_INSTRUCTIONS_OPEN_LINK", url: href }, "*");
+          }
+        } catch (_) {}
+        try {
+          var win = window.open(href, "_blank", "noopener,noreferrer");
+          if (!win && window.top && window.top !== window) {
+            window.top.open(href, "_blank", "noopener,noreferrer");
+          }
+        } catch (_) {}
+      }
+
+      document.addEventListener("click", function (event) {
+        var anchor = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+        if (!anchor) return;
+        var href = normalizeHref(anchor.getAttribute("href"));
+        if (!href) return;
+        event.preventDefault();
+        event.stopPropagation();
+        triggerOpen(href);
+      }, true);
+
       function sendHeight() {
         var h = Math.max(
           document.documentElement ? document.documentElement.scrollHeight : 0,
@@ -602,11 +709,21 @@ const AUTO_HEIGHT_SCRIPT = `
           window.parent.postMessage({ type: "CLASS_INSTRUCTIONS_HEIGHT", height: h }, "*");
         }
       }
-      window.addEventListener("load", function () {
+
+      function onReady() {
+        prepareLinks();
         sendHeight();
         setTimeout(sendHeight, 150);
         setTimeout(sendHeight, 500);
-      });
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", onReady);
+      } else {
+        onReady();
+      }
+      window.addEventListener("load", onReady);
+
       if (typeof ResizeObserver !== "undefined" && document.body) {
         new ResizeObserver(sendHeight).observe(document.body);
       }
@@ -617,7 +734,7 @@ const AUTO_HEIGHT_SCRIPT = `
 function buildStyledInstructionDoc(html) {
   const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:">`;
   const injectBeforeCloseHead = `${csp}${DYNAMIC_HTML_STYLES}`;
-  const injectBeforeCloseBody = `${AUTO_HEIGHT_SCRIPT}`;
+  const injectBeforeCloseBody = `${IFRAME_BRIDGE_SCRIPT}`;
 
   let doc = String(html || "");
   if (/<\/head>/i.test(doc)) {
@@ -771,13 +888,30 @@ function ClassInstructions() {
   useEffect(() => {
     const onMessage = (event) => {
       const payload = event?.data;
+      if (!payload || typeof payload !== "object") return;
+
       if (
-        payload?.type === "CLASS_INSTRUCTIONS_HEIGHT" &&
+        payload.type === "CLASS_INSTRUCTIONS_HEIGHT" &&
         typeof payload.height === "number" &&
         payload.height > 120 &&
         (!iframeRef.current || event.source === iframeRef.current.contentWindow)
       ) {
         setIframeHeight(Math.min(Math.max(payload.height + 24, 420), 6000));
+        return;
+      }
+
+      if (
+        payload.type === "CLASS_INSTRUCTIONS_OPEN_LINK" &&
+        typeof payload.url === "string"
+      ) {
+        try {
+          const parsed = new URL(payload.url);
+          if (["http:", "https:", "mailto:"].includes(parsed.protocol)) {
+            window.open(parsed.toString(), "_blank", "noopener,noreferrer");
+          }
+        } catch {
+          // Ignore malformed URLs
+        }
       }
     };
     window.addEventListener("message", onMessage);
@@ -895,14 +1029,11 @@ function ClassInstructions() {
                   {classData.academicYear ? ` (${classData.academicYear})` : ""}
                 </p>
               </div>
-              {/* <span className="text-xs font-medium text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded">
-                Dynamic Notice
-              </span> */}
             </div>
             <iframe
               ref={iframeRef}
               title="Admission instructions"
-              sandbox="allow-scripts"
+              sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
               srcDoc={styledDoc}
               style={{ height: `${iframeHeight}px` }}
               className="w-full border-0 block bg-white"
