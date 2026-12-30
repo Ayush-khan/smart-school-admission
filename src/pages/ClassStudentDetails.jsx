@@ -670,16 +670,23 @@ function ClassStudentDetails() {
 
   const existingFormId = getFormId(classId);
   const savedStudent = existingFormId ? getApplicationData(classId) : {};
-  const isSavedField = (field) => {
-    const value =
-      savedStudent.student?.[field] ?? savedStudent.additional?.[field];
-    return value != null && String(value).trim() !== "";
-  };
-
   const enquiryData = useMemo(() => {
     if (!isFromEnquiry) return null;
     return location.state?.enquiry || getStoredEnquiry(classId);
   }, [isFromEnquiry, location.state?.enquiry, classId]);
+
+  const enquiryValues = useMemo(
+    () => (isFromEnquiry && enquiryData ? mapValues(enquiryData, {}) : {}),
+    [isFromEnquiry, enquiryData],
+  );
+  const isSavedField = (field) => {
+    const saved =
+      savedStudent.student?.[field] ?? savedStudent.additional?.[field];
+    const enquiryValue = enquiryValues[field];
+    return [saved, enquiryValue].some(
+      (value) => value != null && String(value).trim() !== "",
+    );
+  };
 
   const shouldShowShiftDropdown = isFromEnquiry && shiftOptions.length > 0;
 
@@ -709,8 +716,13 @@ function ClassStudentDetails() {
       ? mapValues(enquiryData, savedData, "")
       : mapValues(null, savedData, "");
 
+    for (const [field, value] of Object.entries(enquiryValues)) {
+      if (value != null && String(value).trim() !== "")
+        nextValues[field] = value;
+    }
+
     reset(nextValues);
-  }, [classId, isFromEnquiry, enquiryData, reset]);
+  }, [classId, isFromEnquiry, enquiryData, enquiryValues, reset]);
 
   // Always refresh existing forms from API as a reliable fallback for both flows
   useEffect(() => {
