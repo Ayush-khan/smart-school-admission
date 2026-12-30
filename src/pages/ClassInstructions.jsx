@@ -890,7 +890,7 @@ function ClassInstructions() {
                 </h1>
                 <p className="text-xs text-slate-500">
                   {classData.label && classData.label !== classId
-                    ? classData.label
+                    ? classData.label.split(" (")[0]
                     : "Class Instructions"}
                   {classData.academicYear ? ` (${classData.academicYear})` : ""}
                 </p>
